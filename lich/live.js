@@ -31,8 +31,13 @@ function applyData(d) {
   FEEDBACK = (d.fb || []).slice().reverse();
   const w = d.win || {}; CONG_WIN.from = +w.from || 1; CONG_WIN.to = +w.to || 5; CONG_WIN.extra = w.extra || {};
   CLASSES.forEach(c => { if (!SITE_COLOR[c[1]]) SITE_COLOR[c[1]] = "#5b6b63"; if (!REGION[c[1]]) REGION[c[1]] = /onl/i.test(c[1]) ? "ONL" : /hà nội|hn|cầu giấy|đống đa/i.test(c[1]) ? "HN" : "HCM"; });
+  GVS = (d.gvs || []).filter(x => x[0]);
   rebuild(); LAST = snaps();
 }
+// Danh sách GV (trang "Danh sách GV" của Sổ tay) cho điều tiết chọn khi thêm lớp / xếp dạy thay
+let GVS = [];
+const _allGV = allGV;
+allGV = function () { return GVS.length ? [...new Set(GVS.map(x => x[0]).concat(_allGV()))].sort((a, b) => a.localeCompare(b, "vi")) : _allGV(); };
 // ----- ảnh chụp từng phần để chỉ gửi phần thay đổi -----
 function snaps() {
   return {

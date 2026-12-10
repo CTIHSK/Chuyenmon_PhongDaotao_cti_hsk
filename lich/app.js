@@ -146,7 +146,7 @@ const overlap=(a,b)=>{const[a1,a2]=a.split("-").map(tmin),[b1,b2]=b.split("-").m
 function busy(gv,date,time,exceptCode){for(const a of ALL)for(const s of a.s)if(!s.off&&s.gv===gv&&key(s.date)===date&&s.code!==exceptCode&&overlap(s.time,time))return s;return null}
 function findS(k){const[code,d]=k.split("|");for(const a of ALL)for(const s of a.s)if(s.code===code&&key(s.date)===d)return s}
 function openSub(k){const s=findS(k);if(!s||s.off)return;const orig=s.subFor||s.gv;const d=key(s.date);
-  const gvs=[...new Set(CLASSES.map(c=>c[6]))].filter(g=>g!==orig).sort((a,b)=>a.localeCompare(b,"vi"));
+  const gvs=allGV().filter(g=>g!==orig).sort((a,b)=>a.localeCompare(b,"vi"));
   const free=gvs.filter(g=>!busy(g,d,s.time,s.code)),bz=gvs.filter(g=>busy(g,d,s.time,s.code));
   const m=document.getElementById("smodal");
   m.innerHTML=`<div class="sbox"><h2>Đổi giáo viên buổi học</h2>
@@ -187,7 +187,7 @@ function cong(gv,y,m){const r={main:0,sub:0,away:0,byClass:{},detail:[]};
 function congOpen(y,m){if(CONG_WIN.extra[y+"-"+m])return true;const ny=m===12?y+1:y,nm=m===12?1:m+1;const f=new Date(ny,nm-1,CONG_WIN.from),t=new Date(ny,nm-1,CONG_WIN.to,23,59);return TODAY>=f&&TODAY<=t}
 function winPast(y,m){const ny=m===12?y+1:y,nm=m===12?1:m+1;return TODAY>new Date(ny,nm-1,CONG_WIN.to,23,59)}
 function winText(y,m){const ny=m===12?y+1:y,nm=m===12?1:m+1;return `${String(CONG_WIN.from).padStart(2,"0")}/${String(nm).padStart(2,"0")} – ${String(CONG_WIN.to).padStart(2,"0")}/${String(nm).padStart(2,"0")}/${ny}`}
-const allGV=()=>[...new Set(CLASSES.map(c=>c[6]).concat(Object.values(SUBS).map(x=>x.gv)))].sort((a,b)=>a.localeCompare(b,"vi"));
+let allGV=()=>[...new Set(CLASSES.map(c=>c[6]).concat(Object.values(SUBS).map(x=>x.gv)))].sort((a,b)=>a.localeCompare(b,"vi"));
 state.payM=state.payM||(()=>{const d=new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1);return d.getFullYear()+"-"+(d.getMonth()+1)})();
 function payRows(){const[y,m]=state.payM.split("-").map(Number);return allGV().map(g=>{const c=cong(g,y,m);const site=[...new Set(CLASSES.filter(x=>x[6]===g).map(x=>x[1]))].join(", ");return {g,site,c}}).filter(r=>r.c.main+r.c.sub>0&&(!state.region||state.region==="HCM"))}
 function renderPay(){const[y,m]=state.payM.split("-").map(Number);const rows=payRows();const partial=y===TODAY.getFullYear()&&m===TODAY.getMonth()+1;
