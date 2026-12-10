@@ -89,6 +89,7 @@ render = function () {
 demoBar = function () {};
 go = function (r, n) { if (r === "login") return logout(); state.role = r; state.name = n; state.mineTab = state.mineTab || "lich"; render(); window.scrollTo(0, 0); };
 function logout(msg) { if (MODE === "embed") { SES = null; localStorage.removeItem(SKEY); return embedMsg(msg || "Phiên đã hết hạn, Thầy/Cô tải lại trang giúp em."); }
+  if (MODE === "site" && SES && SES.src === "sotay") { localStorage.removeItem(SKEY); location.href = "../"; return; }
   return logout0(msg); }
 function logout0(msg) { SES = null; localStorage.removeItem(SKEY); CLASSES.splice(0); [SUBS, CHANGES, CLASS_OFF, LEAVE].forEach(o => setObj(o, {})); FEEDBACK = []; rebuild(); state.role = "login"; state.mineTab = "lich"; renderLogin2(); if (msg) { const e = document.getElementById("lerr"); if (e) e.textContent = msg; } }
 // ----- điều tiết: thêm lớp thật, gợi ý tên, cảnh báo dòng lỗi -----
@@ -147,6 +148,10 @@ renderLogin2 = function () {
 };
 function embedMsg(t) { document.getElementById("app").innerHTML = `<div class="login"><div class="lbox"><img class="lfull" src="img/logo-full.webp" alt="CTI HSK"><h2>Lịch giảng dạy</h2><p>${t}</p></div></div>`; }
 async function bootEmbed() {
+  if (new URLSearchParams(location.search).has("admin")) {
+    if (SES && SES.role === "admin" && SES.src === "sotay") { try { return await loadMe(); } catch (e) { return embedMsg("Chưa tải được lịch tổng: " + esc(e.message)); } }
+    return embedMsg("Phiên xem lịch tổng đã hết hạn. Thầy/Cô bấm Đăng xuất rồi đăng nhập lại bằng tài khoản quản lý.");
+  }
   const w = sotayWho();
   if (!w) { SES = null; return embedMsg("Thầy/Cô đăng nhập Sổ tay giáo viên (có họ tên và email) để xem lịch giảng dạy của mình."); }
   const k = wkey(w);
@@ -162,7 +167,7 @@ async function bootEmbed() {
 async function loadMe() {
   booting = true;
   const res = await api("me", { t: SES.t });
-  if (!res.ok) { if (res.err === "auth" && MODE === "embed") { SES = null; localStorage.removeItem(SKEY); return bootEmbed(); } if (res.err === "auth") return logout("Phiên đăng nhập đã hết hạn, Thầy/Cô đăng nhập lại giúp em."); throw new Error(res.err); }
+  if (!res.ok) { if (res.err === "auth" && MODE === "embed") { const adm = SES && SES.role === "admin"; SES = null; localStorage.removeItem(SKEY); if (adm) return embedMsg("Phiên xem lịch tổng đã hết hạn. Thầy/Cô bấm Đăng xuất rồi đăng nhập lại bằng tài khoản quản lý."); return bootEmbed(); } if (res.err === "auth") return logout("Phiên đăng nhập đã hết hạn, Thầy/Cô đăng nhập lại giúp em."); throw new Error(res.err); }
   applyData(res.data); fillLists();
   state.gvInfo = SES.role === "gv" ? { code: "", site: (SES.info && SES.info.site) || "" } : null;
   state.role = SES.role; state.name = SES.name; state.mineTab = (MODE === "embed" && new URLSearchParams(location.search).get("tab")) || "lich";
@@ -172,7 +177,7 @@ window.lgdTab = t => { if (state.role === "gv") { state.mineTab = t || "lich"; r
 // ----- khởi động -----
 (async function boot() {
   const st = document.createElement("style");
-  st.textContent = "#lvst{position:fixed;right:16px;bottom:16px;padding:9px 14px;border-radius:8px;background:#0f3a22;color:#fff;font-size:13px;z-index:99;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:default}#lvst.busy{background:#b8730a}#lvst.err{background:#9c1c13;cursor:pointer}.lbox .muted{display:block;margin-top:6px;color:#7a8a80}.stnote{background:#eef6f0;border-radius:10px;padding:12px 14px;margin:6px 0 12px;color:#0f3a22;line-height:1.5}.stgo{display:block;text-align:center;text-decoration:none}" + (MODE === "embed" ? "#out{display:none!important}body{background:transparent}" : "");
+  st.textContent = "#lvst{position:fixed;right:16px;bottom:16px;padding:9px 14px;border-radius:8px;background:#0f3a22;color:#fff;font-size:13px;z-index:99;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:default}#lvst.busy{background:#b8730a}#lvst.err{background:#9c1c13;cursor:pointer}.lbox .muted{display:block;margin-top:6px;color:#7a8a80}.stnote{background:#eef6f0;border-radius:10px;padding:12px 14px;margin:6px 0 12px;color:#0f3a22;line-height:1.5}.stgo{display:block;text-align:center;text-decoration:none}" + (MODE === "embed" ? "#out,#aout{display:none!important}body{background:transparent}" : "");
   document.head.appendChild(st);
   document.getElementById("app").innerHTML = '<div class="login"><div class="lbox"><img class="lfull" src="img/logo-full.webp" alt="CTI HSK"><p>Đang tải…</p></div></div>';
   if (!API) { state.role = "login"; renderLogin2(); document.getElementById("lerr").textContent = "Web chưa nối Google Sheet: cần dán link Apps Script vào config.js."; return; }
