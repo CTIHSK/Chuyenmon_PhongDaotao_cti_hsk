@@ -125,7 +125,7 @@ renderLogin2 = function () {
   document.getElementById("app").innerHTML = `<div class="login"><div class="lbox"><img class="lfull" src="img/logo-full.webp" alt="CTI HSK Việt Nam"><h2>Lịch giảng dạy</h2><p>${r === "admin" ? "Đăng nhập tài khoản điều tiết" : "Đăng nhập để xem lịch của Thầy/Cô"}</p>
  <div class="role"><button data-lr="gv" class="${r === "gv" ? "on" : ""}">Giáo viên</button><button data-lr="tg" class="${r === "tg" ? "on" : ""}">Trợ giảng</button><button data-lr="admin" class="${r === "admin" ? "on" : ""}">Điều tiết</button></div>
  ${r === "admin" ? `<label>Tài khoản<input id="l1" autocomplete="username" placeholder="Tài khoản điều tiết"></label><label>Mật khẩu<input id="l2" type="password" autocomplete="current-password" placeholder="Mật khẩu"></label>`
-   : r === "gv" && MODE === "site" ? `<div class="stnote">Giáo viên xem lịch giảng dạy, xin nghỉ và công ngay trong <b>Sổ tay giáo viên</b>, dùng chung tài khoản Sổ tay, không cần đăng nhập lại.</div><a class="go stgo" href="../#lich-giang-day">Mở Sổ tay giáo viên</a>`
+   : r === "gv" && MODE === "site" ? `<a class="go stgo" href="../#lich-giang-day">Mở Sổ tay giáo viên</a>`
    : r === "gv" ? `<label>Họ và tên<input id="l1" autocomplete="name" placeholder="Họ tên như trong Sổ tay giáo viên"></label><label>Email<input id="l2" type="email" autocomplete="email" placeholder="Email đã đăng nhập Sổ tay"></label>`
    : `<label>Tên trợ giảng<input id="l1" list="tgn" autocomplete="off" placeholder="Gõ để tìm, vd: LoanNHM"><datalist id="tgn">${TGN.map(n => `<option value="${esc(n)}">`).join("")}</datalist></label>`}
  <button class="go">${r === "admin" ? "Vào lịch tổng" : "Xem lịch của tôi"}</button><small id="lerr" class="noc"></small>
