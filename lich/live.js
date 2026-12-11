@@ -195,7 +195,7 @@ function fillLists() {
     state.view = "list"; fillLists(); render();
   };
   document.querySelector("#modal").addEventListener("click", e => { if (e.target.id === "modal") e.currentTarget.classList.remove("show"); });
-  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("header .add")) { fillPeople(); previewForm(); } });
+  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("header .add")) { document.getElementById("modal").classList.add("show"); fillPeople(); previewForm(); } });  // 11/12: mở được cả khi đang ở tab Chấm công / Phản hồi TG
 })();
 // ----- đăng nhập 3 vai trò qua Apps Script -----
 renderLogin2 = function () {
