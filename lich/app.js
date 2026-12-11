@@ -437,5 +437,5 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 #smodal .sug .sgc{padding:5px 9px}
 }`;document.head.appendChild(st)})();
 
-/* 11/12: hàng tiêu đề bảng lịch tổng cố định khi cuộn (sếp yêu cầu; chỉ hàng, không cố định cột) */
-(function(){const q=new URLSearchParams(location.search);document.documentElement.classList.add(q.has("sotay")&&!q.has("admin")?"fzpx":"fzvh")})();
+/* 11/12: hàng tiêu đề bảng lịch tổng cố định khi cuộn (sếp yêu cầu; chỉ hàng tiêu đề + hàng tên cơ sở, không cố định cột) */
+(function(){const q=new URLSearchParams(location.search);document.documentElement.classList.add(q.has("sotay")&&!q.has("admin")?"fzpx":"fzvh");const hh=()=>{document.querySelectorAll(".sh").forEach(sh=>{const h=sh.querySelector("thead");if(h)sh.style.setProperty("--hh",h.getBoundingClientRect().height+"px")})};let pd=0;new MutationObserver(()=>{if(!pd)pd=requestAnimationFrame(()=>{pd=0;hh()})}).observe(document.documentElement,{childList:true,subtree:true});addEventListener("resize",hh)})();
