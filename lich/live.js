@@ -28,8 +28,8 @@ function applyData(d) {
   const rows = (d.classes || []).map(r => r.slice(0, 8).map(x => String(x || "").trim())).filter(r => r[0]);
   const good = rows.filter(r => { const ok = okDate(r[4]) && (LT[r[2]] || []).length && /^[2-7CN]+$/.test(r[3]) && /\d+:\d+\s*-\s*\d+:\d+/.test(r[5]); if (!ok) { BAD.push(r[0]); BADROWS.push(r); } return ok; });
   CLASSES.splice(0, CLASSES.length, ...good);
-  setObj(SUBS, d.subs); setObj(CHANGES, d.changes); setObj(CLASS_OFF, d.off); setObj(LEAVE, d.leave);
-  Object.assign(HOLIDAYS, d.holidays || {});
+  setObj(SUBS, d.subs); setObj(CHANGES, d.changes); setObj(CLASS_OFF, d.off); setObj(MAKEUP, d.makeup); setObj(LEAVE, d.leave);
+  if (window.LGD_HOLIDAYS) Object.assign(HOLIDAYS, d.holidays || {});   // 11/12 Thầy: tạm chưa tính ngày lễ, lịch dàn đều (bật lại: window.LGD_HOLIDAYS=true trong config.js)
   FEEDBACK = (d.fb || []).slice().reverse();
   const w = d.win || {}; CONG_WIN.from = +w.from || 1; CONG_WIN.to = +w.to || 5; CONG_WIN.extra = w.extra || {};
   CLASSES.forEach(c => { if (!SITE_COLOR[c[1]]) SITE_COLOR[c[1]] = "#5b6b63"; if (!REGION[c[1]]) REGION[c[1]] = /onl/i.test(c[1]) ? "ONL" : /hà nội|hn|cầu giấy|đống đa/i.test(c[1]) ? "HN" : "HCM"; });
@@ -44,7 +44,7 @@ allGV = function () { return GVS.length ? [...new Set(GVS.map(x => x[0]).concat(
 function snaps() {
   return {
     classes: JSON.stringify(CLASSES), subs: JSON.stringify(SUBS), changes: JSON.stringify(CHANGES),
-    off: JSON.stringify(CLASS_OFF), fbDone: JSON.stringify(FEEDBACK.filter(f => f.done && f.id).map(f => f.id).sort()), win: JSON.stringify(CONG_WIN),
+    off: JSON.stringify([CLASS_OFF, MAKEUP]), fbDone: JSON.stringify(FEEDBACK.filter(f => f.done && f.id).map(f => f.id).sort()), win: JSON.stringify(CONG_WIN),
     leave: JSON.stringify(SES && SES.role === "gv" ? Object.entries(LEAVE).filter(([k, v]) => v.gv === SES.name).sort() : [])
   };
 }
@@ -57,6 +57,7 @@ async function doSave() {
     if (r === "admin") {
       const d = {}; let any = false;
       for (const k of ["classes", "subs", "changes", "off", "fbDone", "win"]) if (now[k] !== LAST[k]) { any = true; d[k] = k === "classes" ? CLASSES.concat(BADROWS) : k === "subs" ? SUBS : k === "changes" ? CHANGES : k === "off" ? CLASS_OFF : k === "win" ? CONG_WIN : FEEDBACK.filter(f => f.done && f.id).map(f => f.id); }
+      if (d.off) d.makeup = MAKEUP;
       if (!any) return;
       status("Đang lưu…", "busy"); saving = api("adminSave", { t: SES.t, d }); const res = await saving;
       if (!res.ok) throw new Error(res.err); LAST = now; status("Đã lưu vào Google Sheet ✓", "ok");
@@ -93,7 +94,7 @@ go = function (r, n) { if (r === "login") return logout(); state.role = r; state
 function logout(msg) { if (MODE === "embed") { SES = null; localStorage.removeItem(SKEY); return embedMsg(msg || "Phiên đã hết hạn, Thầy/Cô tải lại trang giúp em."); }
   if (MODE === "site" && SES && SES.src === "sotay") { localStorage.removeItem(SKEY); location.href = "../"; return; }
   return logout0(msg); }
-function logout0(msg) { SES = null; localStorage.removeItem(SKEY); CLASSES.splice(0); [SUBS, CHANGES, CLASS_OFF, LEAVE].forEach(o => setObj(o, {})); FEEDBACK = []; rebuild(); state.role = "login"; state.mineTab = "lich"; renderLogin2(); if (msg) { const e = document.getElementById("lerr"); if (e) e.textContent = msg; } }
+function logout0(msg) { SES = null; localStorage.removeItem(SKEY); CLASSES.splice(0); [SUBS, CHANGES, CLASS_OFF, MAKEUP, LEAVE].forEach(o => setObj(o, {})); FEEDBACK = []; rebuild(); state.role = "login"; state.mineTab = "lich"; renderLogin2(); if (msg) { const e = document.getElementById("lerr"); if (e) e.textContent = msg; } }
 // ----- trợ giảng: xem lịch tổng, chỉ xem (Thầy yêu cầu 11/12) -----
 function roView() {
   const hd = document.querySelector("header .brand p");
@@ -104,6 +105,8 @@ function roView() {
 }
 // ----- điều tiết: thêm lớp thật, gợi ý tên, cảnh báo dòng lỗi -----
 function adminExtras() {
+  document.querySelectorAll("td.offc[data-off]").forEach(e => e.onclick = () => openOff(e.dataset.off));
+  const lp = leavePanel(); if (lp && !document.querySelector(".lvpanel")) { const fl = document.querySelector(".stats") || document.querySelector(".filters"); if (fl) { fl.insertAdjacentHTML(fl.classList.contains("stats") ? "beforebegin" : "afterend", lp); document.querySelectorAll(".lvgo").forEach(b => b.onclick = () => openSub(b.dataset.k)); } }
   const hd = document.querySelector("header .brand p"); if (hd && SES) hd.innerHTML = `Điều tiết · ${esc(SES.name)} · ${state.region ? REGIONS.find(r => r[0] === state.region)[1] : "Tất cả khu vực"}`;
   if (BAD.length && !document.getElementById("badw")) document.querySelector("header").insertAdjacentHTML("afterend", `<div id="badw" class="note" style="margin:10px 24px;background:#fdecea;color:#9c1c13;padding:10px 14px;border-radius:8px">Có ${BAD.length} dòng lớp trong Sheet sai định dạng nên chưa hiện lên lịch: <b>${BAD.map(esc).join(", ")}</b>. Kiểm tra cột Khoá, Lịch, Ngày KG (dd/mm/yyyy), Giờ (vd 18:00 - 20:00) ở trang "Lop".</div>`);
 }
@@ -115,17 +118,84 @@ function fillLists() {
   dt.innerHTML = tg.map(n => `<option value="${esc(n)}">`).join("");
 }
 (function () {
-  const f = document.getElementById("frm"), sv = f.querySelector(".save");
-  let msg = document.createElement("div"); msg.id = "fmsg"; msg.className = "noc"; msg.style.margin = "8px 0"; sv.parentNode.before(msg);
+  // 11/12 (Thầy mô tả): Thêm lớp = Thông tin lớp, Khu vực + Cơ sở, Ca dạy (theo khu vực), Thời gian, Giáo viên. Lịch tự dàn đều theo Lộ trình Sổ tay.
+  const f = document.getElementById("frm");
+  const SITES = { HCM: ["Quận 3", "Quận 7", "Quận 10", "Bình Thạnh"], HN: ["Cầu Giấy", "Mỏ - Địa chất", "Láng", "Từ Liêm", "Thái Hà", "Bách Kinh Xây", "Hà Đông"], ONL: ["Online"] };
+  const CAS = { HCM: [["246", "18:00 - 20:00"], ["246", "20:00 - 22:00"], ["357", "18:30 - 20:30"], ["357", "18:00 - 20:00"], ["246", "18:30 - 20:30"], ["246", "9:00 - 11:00"]],
+    HN: [["246", "18:00 - 20:00"], ["246", "20:00 - 22:00"], ["35CN", "19:00 - 21:00"]],
+    ONL: [["246", "19:00 - 21:00"], ["246", "20:00 - 22:00"], ["35CN", "19:00 - 21:00"], ["246", "9:00 - 11:00"]] };
+  const PATL = { "246": "Thứ 2, 4, 6", "357": "Thứ 3, 5, 7", "35CN": "Thứ 3, 5, CN" };
+  const COURSES = [["N.HSK1-3", "NEW HSK 1 – 3 (HSK 3.0)"], ["N.HSK4", "NEW HSK 4 (HSK 3.0)"], ["HSK4 (cũ)", "HSK 4 (HSK 2.0)"], ["HSK5", "HSK 5 (HSK 2.0)"], ["HSK6", "HSK 6 (HSK 2.0)"]];
+  const kg0 = (() => { const d = new Date(TODAY); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return key(d); })();
+  f.innerHTML = `<h2>Thêm lớp mới</h2>
+  <div class="fsec">1. Thông tin lớp</div>
+  <label>Mã lớp<input name="code" placeholder="Nhập mã lớp" autocomplete="off"></label>
+  <label>Khoá học<select name="course">${COURSES.filter(([k]) => (LT[k] || []).length).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
+  <label>Số buổi (theo Lộ trình Sổ tay)<input id="nb" disabled></label>
+  <div class="fsec">2. Khu vực và cơ sở</div>
+  <label>Khu vực<select name="reg">${REGIONS.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></label>
+  <label>Cơ sở<select name="site"></select></label>
+  <div class="fsec">3. Ca dạy</div>
+  <label class="wide">Ca dạy<select name="ca"></select></label>
+  <input type="hidden" name="pat" value="246"><div class="cx wide dws"><span>Ngày học trong tuần (chọn bao nhiêu ngày cũng được)</span>${["2","3","4","5","6","7","CN"].map(d => `<label class="dw"><input type="checkbox" value="${d}">${d === "CN" ? "CN" : "T" + d}</label>`).join("")}</div>
+  <input type="hidden" name="time"><label class="cx">Giờ bắt đầu<select name="t1">${Array.from({length: 33}, (_, i) => 6 * 60 + i * 30).map(m => `<option value="${m}">${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}</option>`).join("")}</select></label><label class="cx">Giờ kết thúc (mỗi buổi 120 phút)<input id="t2" disabled></label>
+  <div class="fsec">4. Thời gian</div>
+  <label>Ngày khai giảng<input type="date" name="kg" value="${kg0}"></label>
+  <label>Ngày kết thúc (tự tính)<input id="kt" disabled></label>
+  <div class="fsec">5. Giáo viên</div>
+  <label>Giáo viên<select name="gv"></select></label>
+  <label>Trợ giảng (không bắt buộc)<select name="tg"></select></label>
+  <div id="fmsg" class="noc wide" style="margin:6px 0"></div>
+  <div class="btns"><button type="button" id="close">Huỷ</button><button class="save">Lưu lớp</button></div>`;
+  const st = document.createElement("style");
+  st.textContent = "#frm .fsec{grid-column:1/-1;font-weight:700;color:#0f3a22;border-top:1px solid #e3ece6;padding-top:8px;margin-top:2px;font-size:13px;text-transform:uppercase;letter-spacing:.03em}#frm .fsec:first-of-type{border-top:0}#frm .wide{grid-column:1/-1}#frm input:disabled{background:#f2f7f3;color:#0f3a22;font-weight:600}#frm .cx[hidden]{display:none!important}#frm .dws{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#frm .dws span{width:100%;font-size:13px;color:#4c5d53}#frm label.dw{display:inline-flex!important;align-items:center;gap:5px;border:1px solid #cfe0d4;border-radius:999px;padding:5px 11px;cursor:pointer;color:#0f3a22}#frm label.dw input{width:auto;margin:0;accent-color:#0f3a22}#frm label.dw:has(input:checked){background:#0f3a22;color:#fff}";
+  document.head.appendChild(st);
+  const msg = f.querySelector("#fmsg"), sv = f.querySelector(".save");
+  const tnorm = t => { const m = String(t).match(/(\d{1,2})[:h](\d{2})?\s*-\s*(\d{1,2})[:h](\d{2})?/); return m ? `${+m[1]}:${m[2] || "00"} - ${+m[3]}:${m[4] || "00"}` : ""; };
+  const fillReg = () => { const r = f.reg.value; f.site.innerHTML = SITES[r].map(x => `<option>${x}</option>`).join("");
+    f.ca.innerHTML = CAS[r].map(([p, t], i) => `<option value="${i}">${PATL[p]} · ${t}</option>`).join("") + `<option value="x">Ca khác (tự nhập lịch và giờ)</option>`; setCa(); };
+  const setCa = () => { const r = f.reg.value, v = f.ca.value, cx = v === "x"; f.querySelectorAll(".cx").forEach(e => e.hidden = !cx);
+    if (!cx) { const [p, t] = CAS[r][+v]; f.pat.value = p; f.time.value = t; } else { readDw(); readT(); } };
+  const readDw = () => { f.pat.value = [...f.querySelectorAll(".dw input:checked")].map(i => i.value).join(""); };
+  const patLabel = p => PATL[p] || (p ? "Thứ " + p.replace("CN", "").split("").join(", ") + (p.includes("CN") ? (p.length > 2 ? ", CN" : "CN") : "") : "");
+  const fillPeople = () => { const g = f.gv.value, t = f.tg.value; f.gv.innerHTML = `<option value="">– Chọn giáo viên –</option>` + allGV().map(n => `<option>${esc(n)}</option>`).join(""); f.gv.value = g;
+    f.tg.innerHTML = `<option value="">(Không có trợ giảng)</option>` + [...new Set(CLASSES.map(c => c[7]).filter(Boolean).concat(TGN))].sort().map(n => `<option>${esc(n)}</option>`).join(""); f.tg.value = t; };
+  const readT = () => { const a = +f.t1.value, b = a + 120, hm = m => Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0"); f.querySelector("#t2").value = hm(b); f.time.value = hm(a) + " - " + hm(b); };
+  const nextCode = () => { const same = CLASSES.filter(c => c[1] === f.site.value && LT[c[2]] === LT[f.course.value]).map(c => c[0]); let best = null, n = 0; same.forEach(c => { const m = c.match(/^(.*\/)(\d+)$/); if (m && +m[2] >= n) { n = +m[2]; best = m[1]; } }); return best ? best + (n + 1) : ""; };
+  const hint = () => {};
+  const sessFor = () => { const t = tnorm(f.time.value), kg = f.kg.value; if (!t || !kg || !f.pat.value) return []; return buildSessions([f.code.value || "__new__", f.site.value, f.course.value, f.pat.value, kg.split("-").reverse().join("/"), t, f.gv.value.trim(), f.tg.value.trim()]).filter(x => !x.off); };
+  const clashes = () => { const gv = f.gv.value.trim(); if (!gv) return []; const out = []; for (const x of sessFor()) { const b = busy(gv, key(x.date), x.time, f.code.value || "__new__"); if (b) out.push([x, b]); } return out; };
+  previewForm = function () { const pv = document.getElementById("pv"); if (!pv) return; f.querySelector("#nb").value = (LT[f.course.value] || []).length + " buổi";
+    const t = tnorm(f.time.value); if (!t) { pv.innerHTML = '<p class="noc">Giờ học chưa đúng dạng, vd: 18:00 - 20:00.</p>'; f.querySelector("#kt").value = ""; return; }
+    const ss = sessFor(); if (!ss.length) { pv.innerHTML = ""; return; } const L = ss[ss.length - 1].date; f.querySelector("#kt").value = fmt(L) + "/" + L.getFullYear();
+    const byM = {}; ss.forEach(x => { const k = (x.date.getMonth() + 1) + "/" + x.date.getFullYear(); byM[k] = (byM[k] || 0) + 1; });
+    let h = `<p>Web tự dàn <b>${ss.length} buổi</b> ${patLabel(f.pat.value)}, ${t}, từ <b>${fmt(ss[0].date)}/${ss[0].date.getFullYear()}</b> đến <b>${fmt(L)}/${L.getFullYear()}</b>.</p><p class="muted" style="font-size:13px">Số buổi theo tháng: ${Object.entries(byM).map(([m, n]) => `T${m}: ${n}`).join(" · ")}</p><ol>` + ss.slice(0, 6).map(x => `<li>${DN[(x.date.getDay() + 6) % 7]} ${fmt(x.date)} · Buổi ${x.n}: ${esc(x.lesson)}</li>`).join("") + `<li class="more">… và ${ss.length - 6} buổi tiếp theo</li></ol>`;
+    const cl = clashes(); if (cl.length) h += `<p class="noc">⚠ ${esc(f.gv.value)} bị trùng giờ ${cl.length} buổi, vd: ${cl.slice(0, 3).map(([x, b]) => `${fmt(x.date)} (lớp ${esc(b.code)} ${b.time})`).join(", ")}.</p>`;
+    else if (f.gv.value.trim()) h += `<p class="okc">✓ ${esc(f.gv.value)} rảnh tất cả các buổi của lớp này.</p>`;
+    pv.innerHTML = h; };
+  f.reg.onchange = () => { fillReg(); hint(); previewForm(); };
+  f.ca.onchange = () => { setCa(); previewForm(); };
+  f.t1.value = String(18 * 60); f.t1.onchange = () => { readT(); previewForm(); };
+  f.querySelectorAll(".dw input").forEach(i => i.onchange = () => { readDw(); previewForm(); });
+  f.site.onchange = f.course.onchange = () => { hint(); previewForm(); };
+  f.oninput = previewForm; f.onchange = previewForm;
+  fillReg(); hint();
+  f.querySelector("#close").onclick = () => document.getElementById("modal").classList.remove("show");
+  let warned = "";
   sv.onclick = () => {
-    const code = f.code.value.trim(), kg = f.kg.value, gv = f.gv.value.trim(), tg = f.tg.value.trim();
-    if (!code || !kg || !gv || !tg) { msg.textContent = "Điền đủ mã lớp, ngày khai giảng, giáo viên và trợ giảng."; return; }
+    const code = f.code.value.trim(), kg = f.kg.value, gv = f.gv.value.trim(), tg = f.tg.value.trim(), t = tnorm(f.time.value);
+    if (!code || !kg || !gv) { msg.textContent = "Điền đủ mã lớp, ngày khai giảng và giáo viên."; return; }
+    if (!t) { msg.textContent = "Giờ học chưa đúng dạng, vd: 18:00 - 20:00."; return; }
+    if (!f.pat.value) { msg.textContent = "Chọn ít nhất một ngày học trong tuần."; return; }
     if (CLASSES.some(c => c[0].toLowerCase() === code.toLowerCase())) { msg.textContent = "Mã lớp này đã có trong lịch."; return; }
-    CLASSES.push([code, f.site.value, f.course.value, f.pat.value, kg.split("-").reverse().join("/"), f.time.value, gv, tg]);
-    rebuild(); msg.textContent = ""; f.code.value = ""; document.getElementById("modal").classList.remove("show");
+    const cl = clashes(), sig = code + gv + kg + t + f.pat.value;
+    if (cl.length && warned !== sig) { warned = sig; msg.textContent = `GV ${gv} bị trùng giờ ${cl.length} buổi (xem bên phải). Bấm "Lưu lớp" lần nữa nếu vẫn muốn lưu.`; return; }
+    CLASSES.push([code, f.site.value, f.course.value, f.pat.value, kg.split("-").reverse().join("/"), t, gv, tg]);
+    rebuild(); msg.textContent = ""; warned = ""; f.code.value = ""; f.gv.value = ""; f.tg.value = ""; document.getElementById("modal").classList.remove("show");
     state.view = "list"; fillLists(); render();
   };
   document.querySelector("#modal").addEventListener("click", e => { if (e.target.id === "modal") e.currentTarget.classList.remove("show"); });
+  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("header .add")) { fillPeople(); previewForm(); } });
 })();
 // ----- đăng nhập 3 vai trò qua Apps Script -----
 renderLogin2 = function () {
