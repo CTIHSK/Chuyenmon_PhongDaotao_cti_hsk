@@ -426,8 +426,8 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 (function(){const st=document.createElement("style");st.textContent=`.ftag.lvp{background:#f2b705!important;color:#3b2a00!important}.ftag.lvs{background:#2e7d32!important;color:#fff!important}.ftag.lvo{background:#d93025!important;color:#fff!important}.fb:has(.ftag.lvp){border-left-color:#f2b705!important}.fb:has(.ftag.lvs){border-left-color:#2e7d32!important}.fb:has(.ftag.lvo){border-left-color:#d93025!important}`;document.head.appendChild(st)})();
 (function(){const st=document.createElement("style");st.textContent=`.lvca input{accent-color:#e0a800!important}.lvca:has(input:checked){border-color:#e0a800!important;background:#fff8d6!important}`;document.head.appendChild(st)})();
 // 11/12: bảng xử lý buổi học dàn ngang 2 cột (trái: thông tin + cách xử lý; phải: gợi ý + chọn GV / lớp nghỉ)
-(function(){const st=document.createElement("style");st.textContent=`@media(min-width:860px){
-#smodal .sbox{width:min(980px,94vw);display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:22px;row-gap:10px;align-items:start;grid-auto-flow:row dense;max-height:92vh;overflow:auto}
+(function(){const st=document.createElement("style");st.textContent=`@media(min-width:720px){
+#smodal .sbox{width:min(980px,96vw);display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:22px;row-gap:10px;align-items:start;grid-auto-flow:row dense;max-height:92vh;overflow:auto}
 #smodal .sbox>*{grid-column:1/-1}
 #smodal .sbox>.sinfo,#smodal .sbox>.opt,#smodal .sbox>label.f{grid-column:1}
 #smodal .sbox>.sug,#smodal .sbox>.offx{grid-column:2;grid-row:2/span 6;margin:0}
