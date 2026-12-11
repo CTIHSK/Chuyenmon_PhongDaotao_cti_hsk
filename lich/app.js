@@ -436,3 +436,6 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 #smodal .sug b{grid-column:1/-1}
 #smodal .sug .sgc{padding:5px 9px}
 }`;document.head.appendChild(st)})();
+
+/* 11/12: hàng tiêu đề bảng lịch tổng cố định khi cuộn (sếp yêu cầu; chỉ hàng, không cố định cột) */
+(function(){const q=new URLSearchParams(location.search);document.documentElement.classList.add(q.has("sotay")&&!q.has("admin")?"fzpx":"fzvh")})();
