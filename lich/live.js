@@ -83,7 +83,7 @@ const _render = render;
 render = function () {
   _render();
   if (!SES || booting) return;
-  if (SES.role === "admin") adminExtras();
+  if (SES.role === "admin") adminExtras(); else if (SES.role === "tg" && state.role === "admin") roView();
   const now = snaps();
   const changed = SES.role === "admin" ? ["classes", "subs", "changes", "off", "fbDone", "win"].some(k => now[k] !== LAST[k]) : SES.role === "gv" ? now.leave !== LAST.leave : FEEDBACK.some(f => !f.id && !f.sent);
   if (changed) queueSave();
@@ -94,6 +94,14 @@ function logout(msg) { if (MODE === "embed") { SES = null; localStorage.removeIt
   if (MODE === "site" && SES && SES.src === "sotay") { localStorage.removeItem(SKEY); location.href = "../"; return; }
   return logout0(msg); }
 function logout0(msg) { SES = null; localStorage.removeItem(SKEY); CLASSES.splice(0); [SUBS, CHANGES, CLASS_OFF, LEAVE].forEach(o => setObj(o, {})); FEEDBACK = []; rebuild(); state.role = "login"; state.mineTab = "lich"; renderLogin2(); if (msg) { const e = document.getElementById("lerr"); if (e) e.textContent = msg; } }
+// ----- trợ giảng: xem lịch tổng, chỉ xem (Thầy yêu cầu 11/12) -----
+function roView() {
+  const hd = document.querySelector("header .brand p");
+  if (hd) hd.textContent = "Trợ giảng · " + SES.name + " · Lịch tổng (chỉ xem)";
+  document.querySelectorAll('[data-v="pay"],[data-v="fb"],header .add').forEach(e => e.remove());
+  document.querySelectorAll(".stats>div").forEach(e => { if (/xin nghỉ/.test(e.textContent)) e.remove(); });
+  document.querySelectorAll(".card[data-k],td.ss[data-k]").forEach(e => { e.onclick = null; e.style.cursor = "default"; e.removeAttribute("title"); });
+}
 // ----- điều tiết: thêm lớp thật, gợi ý tên, cảnh báo dòng lỗi -----
 function adminExtras() {
   const hd = document.querySelector("header .brand p"); if (hd && SES) hd.innerHTML = `Điều tiết · ${esc(SES.name)} · ${state.region ? REGIONS.find(r => r[0] === state.region)[1] : "Tất cả khu vực"}`;
@@ -127,7 +135,7 @@ renderLogin2 = function () {
  ${r === "admin" ? `<label>Tài khoản<input id="l1" autocomplete="username" placeholder="Tài khoản điều tiết"></label><label>Mật khẩu<input id="l2" type="password" autocomplete="current-password" placeholder="Mật khẩu"></label>`
    : r === "gv" && MODE === "site" ? `<a class="go stgo" href="../#lich-giang-day">Mở Sổ tay giáo viên</a>`
    : r === "gv" ? `<label>Họ và tên<input id="l1" autocomplete="name" placeholder="Họ tên như trong Sổ tay giáo viên"></label><label>Email<input id="l2" type="email" autocomplete="email" placeholder="Email đã đăng nhập Sổ tay"></label>`
-   : `<label>Tên trợ giảng<input id="l1" list="tgn" autocomplete="off" placeholder="Gõ để tìm, vd: LoanNHM"><datalist id="tgn">${TGN.map(n => `<option value="${esc(n)}">`).join("")}</datalist></label>`}
+   : `<label>Tên trợ giảng<input id="l1" list="tgn" autocomplete="off" placeholder="Gõ để tìm, vd: KhanhLQ"><datalist id="tgn">${TGN.map(n => `<option value="${esc(n)}">`).join("")}</datalist></label>`}
  <button class="go">${r === "admin" ? "Vào lịch tổng" : "Xem lịch của tôi"}</button><small id="lerr" class="noc"></small>
  ${r === "gv" ? `<small>Họ tên và email được đối chiếu với Danh sách GV của Sổ tay giáo viên. Thầy/Cô chỉ thấy lịch và công của chính mình.</small>` : ""}
  <small class="muted">Phòng Đào tạo · CTI HSK Việt Nam</small></div></div>`;
@@ -172,7 +180,7 @@ async function loadMe() {
   if (!res.ok) { if (res.err === "auth" && MODE === "embed") { const adm = SES && SES.role === "admin"; SES = null; localStorage.removeItem(SKEY); if (adm) return embedMsg("Phiên xem lịch tổng đã hết hạn. Thầy/Cô bấm Đăng xuất rồi đăng nhập lại bằng tài khoản quản lý."); return bootEmbed(); } if (res.err === "auth") return logout("Phiên đăng nhập đã hết hạn, Thầy/Cô đăng nhập lại giúp em."); throw new Error(res.err); }
   applyData(res.data); fillLists();
   state.gvInfo = SES.role === "gv" ? { code: "", site: (SES.info && SES.info.site) || "" } : null;
-  state.role = SES.role; state.name = SES.name; state.mineTab = (MODE === "embed" && new URLSearchParams(location.search).get("tab")) || "lich";
+  state.role = SES.role === "tg" ? "admin" : SES.role; state.name = SES.name; if (SES.role === "tg") state.view = "week"; state.mineTab = (MODE === "embed" && new URLSearchParams(location.search).get("tab")) || "lich";
   booting = false; render();
 }
 window.lgdTab = t => { if (state.role === "gv") { state.mineTab = t || "lich"; render(); window.scrollTo(0, 0); } };
