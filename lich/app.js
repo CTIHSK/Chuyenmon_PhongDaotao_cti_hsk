@@ -206,7 +206,21 @@ function bindPay(){const g=id=>document.getElementById(id);
  g("wf").onchange=e=>{CONG_WIN.from=+e.target.value||1;render()};g("wt").onchange=e=>{CONG_WIN.to=+e.target.value||5;render()};
  g("wx").onchange=e=>{CONG_WIN.extra[state.payM]=e.target.checked;render()};
  g("cp").onclick=async()=>{try{await navigator.clipboard.writeText(payTSV());g("cp").textContent="Đã sao chép ✓ – dán vào Google Sheet"}catch(e){g("cp").textContent="Trình duyệt chặn sao chép"}};
- g("xs").onclick=()=>{const[y,m]=state.payM.split("-");g("xsmsg").innerHTML=`<div class="note">Trên web thật, nút này tạo trang tính <b>"Chấm công T${m}/${y}"</b> trong Google Sheet dữ liệu (mỗi GV 1 dòng như bảng dưới, kèm 1 trang chi tiết từng buổi). Bản xem trước chưa nối Sheet nên Thầy dùng nút "Sao chép bảng" rồi dán vào Sheet để xem thử.</div>`}}
+ g("xs").onclick=()=>congExport();}
+// 19/12: ghi công tháng vào Sheet nhật ký (trang "Công T<m>-<y>") để có trong bản sao lưu Excel
+function congRowsForSheet(){const[y,m]=state.payM.split("-").map(Number);const rows=payRows();const DNV=["CN","T2","T3","T4","T5","T6","T7"];
+ const site=code=>{const c=CLASSES.find(x=>x[0]===code);return c?c[1]:""};
+ const sum=rows.map((r,i)=>[i+1,r.g,r.site,r.c.main,r.c.sub,r.c.main+r.c.sub,Object.entries(r.c.byClass).map(([k,v])=>`${k}: ${v.main}${v.sub?` + ${v.sub} thay`:""}`).join("; ")]);
+ const det=[];rows.forEach(r=>r.c.detail.forEach(({s,t})=>{if(t==="away")return;const d=s.date;det.push([`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`,DNV[d.getDay()],r.g,s.code,site(s.code),s.time||"",s.n||"",s.lesson||"",t==="sub"?"Dạy thay":"Dạy chính",t==="sub"&&s.subFor?"Thay cho "+s.subFor:""])}));
+ det.sort((a,b)=>{const p=x=>x[0].split("/").reverse().join("");return p(a).localeCompare(p(b))||a[2].localeCompare(b[2],"vi")||String(a[5]).localeCompare(String(b[5]))});
+ return {y,m,sum,det}}
+async function congExport(){const g=id=>document.getElementById(id),box=g("xsmsg"),btn=g("xs");const x=congRowsForSheet();
+ if(typeof api!=="function"||typeof SES==="undefined"||!SES||SES.role!=="admin"){box.innerHTML=`<div class="note">Bản xem trước: trên web thật, nút này ghi trang tính <b>"Công T${x.m}-${x.y}"</b> vào Google Sheet nhật ký (${x.sum.length} giáo viên, ${x.det.length} buổi chi tiết).</div>`;return}
+ btn.disabled=true;btn.textContent="Đang ghi vào Sheet…";
+ try{const r=await api("congExport",{t:SES.t,x});if(!r.ok)throw new Error(r.err==="action"?"Apps Script chưa có chức năng xuất công (cần dán mã mới + Phiên bản mới)":r.err||"lỗi");
+  box.innerHTML=`<div class="note okn">Đã ghi trang <b>"${r.sheet}"</b> trong Google Sheet nhật ký: ${x.sum.length} giáo viên, ${x.det.length} buổi. Bản sao lưu Excel đêm nay sẽ có trang này.</div>`;btn.textContent="Đã xuất ✓ (bấm lại để cập nhật)"}
+ catch(e){box.innerHTML=`<div class="note" style="background:#fdecea;color:#9c1c13">Chưa ghi được: ${String(e.message||e).replace(/</g,"&lt;")}</div>`;btn.textContent="Xuất ra trang tính"}
+ finally{btn.disabled=false}}
 // ===== Phản hồi của TG =====
 function renderFb(){return `<div class="paywrap"><h3 class="ttl">Phản hồi từ trợ giảng</h3>${FEEDBACK.length?FEEDBACK.map((f,i)=>`<div class="fb ${f.done?"done":""}"><div class="fbh"><span class="ftag ${f.type==="stop"?"stop":"gv"}">${f.type==="stop"?"Lớp ngừng vận hành":"Phản hồi về giáo viên"}</span><b>${f.code}</b>${f.gv?` · GV ${f.gv}`:""} · gửi bởi TG ${f.tg} · ${f.at}</div><div class="fbb">${f.text.replace(/</g,"&lt;")}</div>${f.type==="stop"&&f.from?`<div class="muted">Ngừng từ ngày ${f.from}</div>`:""}<div class="fba">${f.done?`<span class="okc">Đã xử lý</span>`:`<button data-i="${i}" class="pbtn dk fdone">Đánh dấu đã xử lý</button>`}${f.type==="stop"&&!f.done?`<button data-i="${i}" class="pbtn fstop">Dừng lớp từ ngày này</button>`:""}</div></div>`).join(""):`<div class="empty"><b>Chưa có phản hồi nào</b><p>Khi trợ giảng gửi phản hồi về giáo viên hoặc báo lớp ngừng vận hành, phản hồi sẽ hiện ở đây. Bản xem trước: chọn một trợ giảng trên thanh vàng, vào tab "Gửi phản hồi" để thử.</p></div>`}</div>`}
 function bindFb(){document.querySelectorAll(".fdone").forEach(b=>b.onclick=()=>{FEEDBACK[b.dataset.i].done=true;render()});
