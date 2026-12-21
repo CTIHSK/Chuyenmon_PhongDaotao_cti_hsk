@@ -120,7 +120,7 @@ function fillLists() {
 (function () {
   // 11/12 (Thầy mô tả): Thêm lớp = Thông tin lớp, Khu vực + Cơ sở, Ca dạy (theo khu vực), Thời gian, Giáo viên. Lịch tự dàn đều theo Lộ trình Sổ tay.
   const f = document.getElementById("frm");
-  const SITES = { HCM: ["Quận 3", "Quận 7", "Quận 10", "Bình Thạnh"], HN: ["Cầu Giấy", "Mỏ - Địa chất", "Láng", "Từ Liêm", "Thái Hà", "Bách Kinh Xây", "Hà Đông"], ONL: ["Online"], VIP: ["Lớp VIP"], DN: ["Lớp doanh nghiệp"] };
+  const SITES = { HCM: ["Quận 3", "Quận 7", "Quận 10", "Bình Thạnh", "Gò Vấp"], HN: ["Cầu Giấy", "Mỏ - Địa chất", "Láng", "Từ Liêm", "Thái Hà", "Bách Kinh Xây", "Hà Đông"], ONL: ["Online"], VIP: ["Lớp VIP"], DN: ["Lớp doanh nghiệp"] };
   const CAS = { HCM: [["246", "18:00 - 20:00"], ["246", "20:00 - 22:00"], ["357", "18:30 - 20:30"], ["357", "18:00 - 20:00"], ["246", "18:30 - 20:30"], ["246", "9:00 - 11:00"]],
     HN: [["246", "18:00 - 20:00"], ["246", "20:00 - 22:00"], ["35CN", "19:00 - 21:00"]],
     ONL: [["246", "19:00 - 21:00"], ["246", "20:00 - 22:00"], ["35CN", "19:00 - 21:00"], ["246", "9:00 - 11:00"]] };

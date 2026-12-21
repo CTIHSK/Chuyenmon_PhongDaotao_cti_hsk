@@ -15,8 +15,8 @@ const parsePattern=p=>{const out=[];let s=p.replace("CN","");if(p.includes("CN")
 const pd=s=>{const[d,m,y]=s.split("/").map(Number);return new Date(y,m-1,d)};
 const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const fmt=d=>String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");
-const REGION={"Quận 3":"HCM","Quận 7":"HCM","Quận 10":"HCM","Bình Thạnh":"HCM"};const REGIONS=[["HCM","Hồ Chí Minh"],["HN","Hà Nội"],["ONL","Online"]];
-const SITE_COLOR={"Quận 3":"#2467a3","Quận 7":"#328043","Quận 10":"#b8730a","Bình Thạnh":"#8e44ad"};
+const REGION={"Quận 3":"HCM","Quận 7":"HCM","Quận 10":"HCM","Bình Thạnh":"HCM","Gò Vấp":"HCM"};const REGIONS=[["HCM","Hồ Chí Minh"],["HN","Hà Nội"],["ONL","Online"]];
+const SITE_COLOR={"Quận 3":"#2467a3","Quận 7":"#328043","Quận 10":"#b8730a","Bình Thạnh":"#8e44ad","Gò Vấp":"#e040fb"};
 // Ngoại lệ do điều tiết nhập (sau này lưu ở Sheet "Ngoại lệ")
 const SUBS={};
 
