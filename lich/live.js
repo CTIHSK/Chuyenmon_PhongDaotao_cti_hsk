@@ -302,7 +302,7 @@ cong = function (gv, y, m) { const r = _congVip(gv, y, m), h = {};
      <div class="row"><input type="date" id="o1" value="${tomorrow}"><select id="ot1">${tOpts(19 * 60)}</select><select id="odu">${dOpts(90)}</select><input id="ol" placeholder="Nội dung buổi học (vd HSK4 – Bài 3, luyện phỏng vấn)" style="flex:1;min-width:220px"><button id="oadd" class="dk">Thêm</button></div>
      <div class="vsec">Danh sách buổi (${L.length})</div>
      ${L.length ? `<table><thead><tr><th>Buổi</th><th>Ngày</th><th>Giờ</th><th style="width:40%">Nội dung</th><th>Giáo viên</th><th></th></tr></thead><tbody>${L.map((v, i) => { const g = v.g || r[6], b = busy(g, v.d, v.t, r[0]);
-        return `<tr><td>${i + 1}</td><td>${dfmt2(v.d)}</td><td>${esc(v.t)}</td><td><input class="vl" data-i="${i}" value="${esc(v.l)}" placeholder="Nội dung buổi ${i + 1}"></td><td><select class="vg" data-i="${i}"><option value="">GV chính (${esc(r[6])})</option>${gvs.filter(n => n !== r[6]).map(n => `<option ${n === v.g ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>${b ? `<div class="warn">⚠ Trùng giờ lớp ${esc(b.code)} (${esc(b.time)})</div>` : ""}</td><td><button class="x" data-i="${i}" title="Xoá buổi">✕</button></td></tr>`; }).join("")}</tbody></table>` : `<p class="sub">Chưa có buổi nào. Thêm buổi ở trên.</p>`}
+        const vo = CLASS_OFF[r[0] + "|" + v.d]; return `<tr${vo ? ' class="voff" title="Buổi nghỉ: ' + esc(vo) + '"' : ""}><td>${vo ? "NGHỈ" : i + 1 - L.slice(0, i).filter(x => CLASS_OFF[r[0] + "|" + x.d]).length}</td><td>${dfmt2(v.d)}</td><td>${esc(v.t)}</td><td><input class="vl" data-i="${i}" value="${esc(v.l)}" placeholder="Nội dung buổi ${i + 1}"></td><td><select class="vg" data-i="${i}"><option value="">GV chính (${esc(r[6])})</option>${gvs.filter(n => n !== r[6]).map(n => `<option ${n === v.g ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>${b ? `<div class="warn">⚠ Trùng giờ lớp ${esc(b.code)} (${esc(b.time)})</div>` : ""}</td><td><button class="x" data-i="${i}" title="Xoá buổi">✕</button></td></tr>`; }).join("")}</tbody></table>` : `<p class="sub">Chưa có buổi nào. Thêm buổi ở trên.</p>`}
      <div class="foot"><div class="tot">Tổng: <b>${L.length} buổi</b> · ${Math.round(mins / 6) / 10} giờ${L.length ? ` · từ ${dfmt2(L[0].d)} đến ${dfmt2(L[L.length - 1].d)}` : ""}</div><div class="msg">${msg || ""}</div>
      <div><button id="vcl">Huỷ</button> <button id="vsv" class="dk">${cur.isNew ? "Lưu lớp VIP" : "Lưu thay đổi"}</button></div></div></div>`;
     const g = id => box.querySelector("#" + id);
@@ -355,6 +355,81 @@ cong = function (gv, y, m) { const r = _congVip(gv, y, m), h = {};
     if (CLASSES.some(c => c[0].toLowerCase() === code.toLowerCase())) { msg.textContent = "Mã lớp này đã có trong lịch."; return; }
     msg.textContent = ""; document.getElementById("modal").classList.remove("show");
     openVip(code, [code, f.site.value, "VIP", "VIP", "", "", gv, f.tg.value.trim()]); };
+})();
+// ===== 21/12 (Thầy): lớp VIP 1 GV phụ trách, không dạy thay. GV xin nghỉ trên web hoặc học viên báo nghỉ (điều tiết nhập)
+// -> điều tiết bấm "Nghỉ + lùi lịch": buổi đó NGHỈ (ghi ở "Lịch - Lớp nghỉ"), nội dung các buổi sau lùi 1 buổi, thêm 1 buổi cuối theo đúng thứ/giờ đang học.
+(function () {
+  const isVipCode = code => { const c = CLASSES.find(x => x[0] === code); return !!(c && c[3] === "VIP"); };
+  // dựng buổi VIP có tính buổi nghỉ
+  const _bsV2 = buildSessions;
+  buildSessions = function (c) {
+    if (c[3] !== "VIP") return _bsV2(c);
+    const [code, site, course, pat, kg, time, gv, tg] = c, list = VIPS[code] || [];
+    const total = list.filter(v => !CLASS_OFF[code + "|" + v.d]).length; let n = 0;
+    return list.map(v => { const [y, m, d] = v.d.split("-").map(Number), date = new Date(y, m - 1, d), ok = code + "|" + v.d;
+      if (CLASS_OFF[ok]) return { date, off: CLASS_OFF[ok], code, site, time: v.t || time, gv: v.g || gv, tg, course, offKey: ok, vip: true };
+      n++; return applyEx({ date, n, lesson: v.l || "Buổi VIP", code, site, time: v.t || time, gv: v.g || gv, tg, course, total, vip: true }); });
+  };
+  rebuild();
+  // ngày buổi bù: theo các thứ + giờ lớp đang học (lấy từ các buổi gần nhất)
+  function nextSlot(list, code) {
+    const live = list.filter(v => !CLASS_OFF[code + "|" + v.d]).slice(-8), byDow = {};
+    live.forEach(v => { const [y, m, d] = v.d.split("-").map(Number); byDow[new Date(y, m - 1, d).getDay()] = v.t; });
+    const last = list[list.length - 1], [y, m, d] = last.d.split("-").map(Number), x = new Date(y, m - 1, d);
+    const dows = Object.keys(byDow).map(Number);
+    for (let i = 1; i <= 14; i++) { x.setDate(x.getDate() + 1); if (!dows.length ? i === 7 : dows.includes(x.getDay())) return { d: key(x), t: byDow[x.getDay()] || last.t }; }
+    return { d: key(x), t: last.t };
+  }
+  function vipOff(code, date, reason) {
+    const L = VIPS[code] || [], i = L.findIndex(v => v.d === date); if (i < 0) return;
+    CLASS_OFF[code + "|" + date] = reason;
+    // lùi nội dung: buổi nghỉ chuyển nội dung sang buổi học kế tiếp
+    const idx = L.map((v, j) => j).filter(j => j >= i && !CLASS_OFF[code + "|" + L[j].d]);
+    const tail = L[L.length - 1], ns = nextSlot(L, code), add = { d: ns.d, t: ns.t, l: "", g: "", a: 1 };
+    let carry = L[i].l; for (const j of idx) { const t = L[j].l; L[j].l = carry; carry = t; } add.l = carry; L.push(add);
+    L[i].l = L[i].l; // giữ nội dung gốc ở dòng nghỉ để còn huỷ
+    VIPS[code] = L; delete LEAVE[code + "|" + date];
+  }
+  function vipUnoff(code, date) {
+    const L = VIPS[code] || [], i = L.findIndex(v => v.d === date); if (i < 0 || !CLASS_OFF[code + "|" + date]) return;
+    delete CLASS_OFF[code + "|" + date]; delete MAKEUP[code + "|" + date];
+    const idx = L.map((v, j) => j).filter(j => j > i && !CLASS_OFF[code + "|" + L[j].d]);
+    // kéo nội dung về lại 1 buổi, bỏ buổi cuối vừa thêm
+    for (let k = 0; k < idx.length - 1; k++) L[idx[k]].l = L[idx[k + 1]].l;
+    const last = idx[idx.length - 1]; if (last != null) L.splice(last, 1);
+    VIPS[code] = L;
+  }
+  const box = document.getElementById("vipm");
+  function dayBox(code, date) {
+    const c = CLASSES.find(x => x[0] === code), L = VIPS[code] || [], v = L.find(x => x.d === date); if (!c || !v) return;
+    const k = code + "|" + date, lv = LEAVE[k], off = CLASS_OFF[k], [y, m, d] = date.split("-");
+    const dn = DN[(new Date(+y, m - 1, +d).getDay() + 6) % 7];
+    box.innerHTML = `<div class="vb" style="width:min(620px,96vw)"><h2>${esc(code)} · ${dn} ${d}/${m}/${y}</h2>
+      <div class="sub">Lớp VIP · GV ${esc(v.g || c[6])} · ${esc(v.t)} · ${esc(v.l || "Buổi VIP")}</div>
+      ${off ? `<p><b style="color:#b3261e">Buổi này đang NGHỈ</b> (${esc(off)}). Lịch đã lùi 1 buổi.</p><div class="foot"><span></span><div><button id="vcl">Đóng</button> <button id="vun" class="dk">Huỷ nghỉ, trả lịch về như cũ</button></div></div>`
+      : `${lv ? `<p style="background:#fff8e6;border:1px solid #f0d28a;border-radius:8px;padding:8px 10px">GV xin nghỉ trên web: <b>${esc(lv.reason || "")}</b></p>` : ""}
+      <div class="vsec">Báo nghỉ buổi này</div>
+      <div class="row"><label class="dw"><input type="radio" name="vr" value="GV báo nghỉ" ${lv ? "checked" : ""}>GV báo nghỉ</label><label class="dw"><input type="radio" name="vr" value="Học viên báo nghỉ" ${lv ? "" : "checked"}>Học viên báo nghỉ</label>
+      <input id="vrn" placeholder="Ghi chú (không bắt buộc)" style="flex:1;min-width:180px" value="${lv ? esc(lv.reason || "") : ""}"></div>
+      <p class="sub" style="margin-top:8px">Lớp VIP không xếp GV dạy thay. Bấm nút dưới, buổi này thành <b>NGHỈ</b>, nội dung các buổi sau lùi 1 buổi, web thêm 1 buổi cuối theo đúng thứ và giờ lớp đang học.</p>
+      <div class="foot"><button id="ved">Sửa danh sách buổi</button><div><button id="vcl">Huỷ</button> <button id="vok" class="dk" style="background:#b3261e">Nghỉ + lùi lịch</button></div></div>`}</div>`;
+    const g = id => box.querySelector("#" + id), close = () => box.classList.remove("show");
+    g("vcl").onclick = close;
+    if (g("vun")) g("vun").onclick = () => { vipUnoff(code, date); rebuild(); close(); render(); };
+    if (g("ved")) g("ved").onclick = () => openVip(code);
+    if (g("vok")) g("vok").onclick = () => { const r = box.querySelector("input[name=vr]:checked").value, nt = g("vrn").value.trim(); vipOff(code, date, r + (nt ? ": " + nt : "")); rebuild(); close(); render(); };
+    box.classList.add("show");
+  }
+  window.openVipDay = dayBox;
+  const _aeV2 = adminExtras;
+  adminExtras = function () { _aeV2();
+    document.querySelectorAll("td.ss[data-k],.card[data-k]").forEach(e => { const k = e.dataset.k, i = k.lastIndexOf("|"), code = k.slice(0, i); if (isVipCode(code)) { e.title = "Lớp VIP · bấm để báo nghỉ buổi này"; e.onclick = ev => { ev.stopPropagation(); dayBox(code, k.slice(i + 1)); }; } });
+    document.querySelectorAll("td.offc[data-off]").forEach(e => { const k = e.dataset.off, i = k.lastIndexOf("|"), code = k.slice(0, i); if (isVipCode(code)) e.onclick = ev => { ev.stopPropagation(); dayBox(code, k.slice(i + 1)); }; });
+    document.querySelectorAll(".lvgo,.lvstop").forEach(b => { const k = b.dataset.k, i = k.lastIndexOf("|"), code = k.slice(0, i); if (!isVipCode(code)) return;
+      if (b.classList.contains("lvstop")) { b.remove(); return; } b.textContent = "Nghỉ + lùi lịch (VIP)"; b.onclick = ev => { ev.stopPropagation(); dayBox(code, k.slice(i + 1)); }; });
+  };
+  // bảng nhập buổi: dòng nghỉ ghi rõ
+  const st = document.createElement("style"); st.textContent = "#vipm tr.voff td{color:#b3261e;background:#fdecea}"; document.head.appendChild(st);
 })();
 // ----- khởi động -----
 (async function boot() {
