@@ -59,12 +59,12 @@ function renderSheet(){
     if(!rows.length)continue;
     h+=`<tr class="grp"><td colspan="14">${site.toUpperCase()}</td></tr>`;
     rows.forEach((a,i)=>{const c=a.c,last=a.s[a.s.length-1].date,ended=last<TODAY;
-      h+=`<tr><td class="c0">${i+1}</td><td class="c1"><b>${c[0]}</b></td><td><span class="pill kh">${c[2]}</span></td><td><span class="pill lh ${c[3]==="357"?"l357":c[3]==="246"?"l246":"lcn"}">${c[3]}</span></td><td>${c[4]}</td><td class="${ended?"":"ktd"}">${fmt(last)}/${last.getFullYear()}<br><small>dự kiến</small></td><td><span class="pill tmp" style="background:${SLOT_COLOR[c[5]]||"#2e7d32"}">${c[5].replace(" - ","<br>")}</span></td>`;
+      h+=`<tr><td class="c0">${i+1}</td><td class="c1" ${c[3]==="VIP"?`data-vip="${c[0]}" title="Bấm để sửa các buổi của lớp VIP"`:""}><b>${c[0]}</b></td><td><span class="pill kh">${c[2]}</span></td><td><span class="pill lh ${c[3]==="357"?"l357":c[3]==="246"?"l246":c[3]==="VIP"?"lvip":"lcn"}">${c[3]}</span></td><td>${c[4]}</td><td class="${ended?"":"ktd"}">${fmt(last)}/${last.getFullYear()}<br><small>dự kiến</small></td><td>${c[3]==="VIP"?`<span class="pill tmp vipt">Theo<br>buổi</span>`:`<span class="pill tmp" style="background:${SLOT_COLOR[c[5]]||"#2e7d32"}">${c[5].replace(" - ","<br>")}</span>`}</td>`;
       days.forEach((d,j)=>{const s=a.s.find(x=>key(x.date)===key(d));
         if(!s||!filt(s)){h+=`<td class="${j===6?"cnc":""}"></td>`;return}
         if(s.off){h+=`<td class="offc" ${s.offKey&&!HOLIDAYS[key(d)]?`data-off="${s.offKey}"`:""}>NGHỈ<br><small>${s.off}</small></td>`;return}
         const red=/Ôn tập|TEST|Kiểm tra/.test(s.lesson);
-        h+=`<td class="ss ${s.subFor?"subc":""} ${s.leave?"leavec":""} ${key(d)===key(TODAY)?"tdc":""}" data-k="${s.code}|${key(d)}" title="${s.leave?"GV xin nghỉ: "+s.leave.reason+" · bấm để xếp dạy thay":"Bấm để đổi GV / dạy thay"}">Buổi ${s.n}<br><span class="${red?"rd":""}">${s.lesson}</span><br><span class="gvn">${s.gv}</span>${s.subFor?`<br><small>thay ${s.subFor}</small>`:""}${s.leave?`<br><small class="lvt">XIN NGHỈ · chưa có GV thay</small>`:""}${s.makeup?`<br><small class="mkt">DẠY BÙ</small>`:""}</td>`});
+        h+=`<td class="ss ${s.subFor?"subc":""} ${s.leave?"leavec":""} ${key(d)===key(TODAY)?"tdc":""}" data-k="${s.code}|${key(d)}" title="${s.leave?"GV xin nghỉ: "+s.leave.reason+" · bấm để xếp dạy thay":"Bấm để đổi GV / dạy thay"}">Buổi ${s.n}${s.vip?`<br><small class="vtm">${s.time}</small>`:""}<br><span class="${red?"rd":""}">${s.lesson}</span><br><span class="gvn">${s.gv}</span>${s.subFor?`<br><small>thay ${s.subFor}</small>`:""}${s.leave?`<br><small class="lvt">XIN NGHỈ · chưa có GV thay</small>`:""}${s.makeup?`<br><small class="mkt">DẠY BÙ</small>`:""}</td>`});
       h+='</tr>'});
   }
   return h+'</tbody></table></div>'}
@@ -85,9 +85,9 @@ function emptyRegion(){const l=REGIONS.find(r=>r[0]===state.region)[1];return `<
 function renderList(){
   let h='<table class="tbl"><thead><tr><th>Mã lớp</th><th>Cơ sở</th><th>Khoá</th><th>Lịch</th><th>Giờ</th><th>Giáo viên</th><th>TG</th><th>Khai giảng</th><th>Tiến độ (đến hôm nay)</th><th>Dự kiến kết thúc</th></tr></thead><tbody>';
   for(const a of ALL){const c=a.c;const st={site:c[1],gv:c[6],tg:c[7]};if(!filt(st))continue;
-    const done=a.s.filter(s=>!s.off&&s.date<TODAY).length;const tot=(LT[c[2]]||[]).length;const end=a.s[a.s.length-1].date;
+    const done=a.s.filter(s=>!s.off&&s.date<TODAY).length;const tot=c[3]==="VIP"?a.s.length:(LT[c[2]]||[]).length;if(!a.s.length)continue;const end=a.s[a.s.length-1].date;
     const pct=Math.round(done/tot*100);
-    h+=`<tr><td><b>${c[0]}</b></td><td><span class="dot" style="background:${SITE_COLOR[c[1]]}"></span>${c[1]}</td><td>${c[2]}</td><td>${c[3]}</td><td>${c[5]}</td><td>${c[6]}</td><td>${c[7]}</td><td>${c[4]}</td><td><div class="bar"><i style="width:${pct}%"></i></div><small>${done}/${tot} buổi</small></td><td>${fmt(end)}/${end.getFullYear()}</td></tr>`}
+    h+=`<tr><td ${c[3]==="VIP"?`data-vip="${c[0]}" style="cursor:pointer"`:""}><b>${c[0]}</b>${c[3]==="VIP"?' <span class="pill lh lvip">VIP</span>':""}</td><td><span class="dot" style="background:${SITE_COLOR[c[1]]}"></span>${c[1]}</td><td>${c[2]}</td><td>${c[3]}</td><td>${c[3]==="VIP"?"Theo buổi":c[5]}</td><td>${c[6]}</td><td>${c[7]}</td><td>${c[4]}</td><td><div class="bar"><i style="width:${pct}%"></i></div><small>${done}/${tot} buổi</small></td><td>${fmt(end)}/${end.getFullYear()}</td></tr>`}
   return h+"</tbody></table>"}
 function opts(arr,cur,label){return `<option value="">${label}</option>`+[...new Set(arr)].sort((a,b)=>a.localeCompare(b,"vi")).map(v=>`<option ${v===cur?"selected":""}>${v}</option>`).join("")}
 function render(){if(state.role&&state.role!=="admin"){return state.role==="login"?renderLogin2():renderMine2(state.name,state.role)}

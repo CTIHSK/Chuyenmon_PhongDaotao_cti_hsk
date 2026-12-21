@@ -26,9 +26,9 @@ let BAD = [], BADROWS = [];
 function applyData(d) {
   BAD = []; BADROWS = [];
   const rows = (d.classes || []).map(r => r.slice(0, 8).map(x => String(x || "").trim())).filter(r => r[0]);
-  const good = rows.filter(r => { const ok = okDate(r[4]) && (LT[r[2]] || []).length && /^[2-7CN]+$/.test(r[3]) && /\d+:\d+\s*-\s*\d+:\d+/.test(r[5]); if (!ok) { BAD.push(r[0]); BADROWS.push(r); } return ok; });
+  const good = rows.filter(r => { const ok = r[3] === "VIP" ? okDate(r[4]) && (d.vip || {})[r[0]] && d.vip[r[0]].length : okDate(r[4]) && (LT[r[2]] || []).length && /^[2-7CN]+$/.test(r[3]) && /\d+:\d+\s*-\s*\d+:\d+/.test(r[5]); if (!ok) { BAD.push(r[0]); BADROWS.push(r); } return ok; });
   CLASSES.splice(0, CLASSES.length, ...good);
-  setObj(SUBS, d.subs); setObj(CHANGES, d.changes); setObj(CLASS_OFF, d.off); setObj(MAKEUP, d.makeup); setObj(LEAVE, d.leave);
+  setObj(VIPS, normVip(d.vip)); setObj(SUBS, d.subs); setObj(CHANGES, d.changes); setObj(CLASS_OFF, d.off); setObj(MAKEUP, d.makeup); setObj(LEAVE, d.leave);
   if (window.LGD_HOLIDAYS) Object.assign(HOLIDAYS, d.holidays || {});   // 11/12 Thầy: tạm chưa tính ngày lễ, lịch dàn đều (bật lại: window.LGD_HOLIDAYS=true trong config.js)
   FEEDBACK = (d.fb || []).slice().reverse();
   const w = d.win || {}; CONG_WIN.from = +w.from || 1; CONG_WIN.to = +w.to || 5; CONG_WIN.extra = w.extra || {};
@@ -43,7 +43,7 @@ allGV = function () { return GVS.length ? [...new Set(GVS.map(x => x[0]).concat(
 // ----- ảnh chụp từng phần để chỉ gửi phần thay đổi -----
 function snaps() {
   return {
-    classes: JSON.stringify(CLASSES), subs: JSON.stringify(SUBS), changes: JSON.stringify(CHANGES),
+    classes: JSON.stringify(CLASSES), vip: JSON.stringify(VIPS), subs: JSON.stringify(SUBS), changes: JSON.stringify(CHANGES),
     off: JSON.stringify([CLASS_OFF, MAKEUP]), fbDone: JSON.stringify(FEEDBACK.filter(f => f.done && f.id).map(f => f.id).sort()), win: JSON.stringify(CONG_WIN),
     leave: JSON.stringify(SES && SES.role === "gv" ? Object.entries(LEAVE).filter(([k, v]) => v.gv === SES.name).sort() : [])
   };
@@ -56,7 +56,7 @@ async function doSave() {
   try {
     if (r === "admin") {
       const d = {}; let any = false;
-      for (const k of ["classes", "subs", "changes", "off", "fbDone", "win"]) if (now[k] !== LAST[k]) { any = true; d[k] = k === "classes" ? CLASSES.concat(BADROWS) : k === "subs" ? SUBS : k === "changes" ? CHANGES : k === "off" ? CLASS_OFF : k === "win" ? CONG_WIN : FEEDBACK.filter(f => f.done && f.id).map(f => f.id); }
+      for (const k of ["classes", "vip", "subs", "changes", "off", "fbDone", "win"]) if (now[k] !== LAST[k]) { any = true; d[k] = k === "classes" ? CLASSES.concat(BADROWS) : k === "vip" ? VIPS : k === "subs" ? SUBS : k === "changes" ? CHANGES : k === "off" ? CLASS_OFF : k === "win" ? CONG_WIN : FEEDBACK.filter(f => f.done && f.id).map(f => f.id); }
       if (d.off) d.makeup = MAKEUP;
       if (!any) return;
       status("Đang lưu…", "busy"); saving = api("adminSave", { t: SES.t, d }); const res = await saving;
@@ -86,7 +86,7 @@ render = function () {
   if (!SES || booting) return;
   if (SES.role === "admin") adminExtras(); else if (SES.role === "tg" && state.role === "admin") roView();
   const now = snaps();
-  const changed = SES.role === "admin" ? ["classes", "subs", "changes", "off", "fbDone", "win"].some(k => now[k] !== LAST[k]) : SES.role === "gv" ? now.leave !== LAST.leave : FEEDBACK.some(f => !f.id && !f.sent);
+  const changed = SES.role === "admin" ? ["classes", "vip", "subs", "changes", "off", "fbDone", "win"].some(k => now[k] !== LAST[k]) : SES.role === "gv" ? now.leave !== LAST.leave : FEEDBACK.some(f => !f.id && !f.sent);
   if (changed) queueSave();
 };
 demoBar = function () {};
@@ -254,6 +254,107 @@ async function loadMe() {
   booting = false; render();
 }
 window.lgdTab = t => { if (state.role === "gv") { state.mineTab = t || "lich"; render(); window.scrollTo(0, 0); } };
+// ===== 21/12: LỚP VIP – lộ trình riêng, điều tiết nhập từng buổi (ngày, giờ, nội dung, GV) =====
+// Dữ liệu: trang Sheet "Lịch - Buổi VIP" (Mã lớp | Ngày yyyy-mm-dd | Giờ | Nội dung | GV, trống = GV chính). Dòng lớp ở "Lịch - Lớp" có Lịch = VIP.
+var VIPS = {};
+function normVip(v) { const o = {}; Object.entries(v || {}).forEach(([c, a]) => { o[c] = (a || []).filter(x => x && x.d).map(x => ({ d: String(x.d), t: String(x.t || ""), l: String(x.l || ""), g: String(x.g || "") })).sort((x, y) => (x.d + x.t).localeCompare(y.d + y.t)); }); return o; }
+const vipMin = t => { const m = String(t).match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/); return m ? (+m[3] * 60 + +m[4]) - (+m[1] * 60 + +m[2]) : 0; };
+const _bsVip = buildSessions;
+buildSessions = function (c) {
+  if (c[3] !== "VIP") return _bsVip(c);
+  const [code, site, course, pat, kg, time, gv, tg] = c, list = VIPS[code] || [];
+  return list.map((v, i) => { const [y, m, d] = v.d.split("-").map(Number); return applyEx({ date: new Date(y, m - 1, d), n: i + 1, lesson: v.l || "Buổi VIP", code, site, time: v.t || time, gv: v.g || gv, tg, course, total: list.length, vip: true }); });
+};
+rebuild();
+// công: lớp VIP ghi thêm số giờ để đối chiếu
+const _congVip = cong;
+cong = function (gv, y, m) { const r = _congVip(gv, y, m), h = {};
+  r.detail.forEach(({ s, t }) => { if (s.vip && t !== "away") h[s.code] = (h[s.code] || 0) + vipMin(s.time); });
+  Object.keys(h).forEach(k => { const b = r.byClass[k]; if (!b) return; delete r.byClass[k]; r.byClass[k + " (" + (Math.round(h[k] / 6) / 10) + " giờ)"] = b; });
+  return r; };
+(function () {
+  const st = document.createElement("style");
+  st.textContent = ".pill.lvip{background:#fff3d6;color:#8a5a00;border:1px solid #f0c96a}.pill.vipt{background:#b8860b!important;font-size:11px}td.c1[data-vip]{cursor:pointer}td.c1[data-vip] b{border-bottom:1px dashed #b8860b}small.vtm{color:#8a5a00;font-weight:600}"
+  + "#vipm{position:fixed;inset:0;background:rgba(10,30,18,.45);display:none;align-items:center;justify-content:center;z-index:60;padding:12px}#vipm.show{display:flex}#vipm .vb{background:#fff;border-radius:14px;width:min(980px,97vw);max-height:calc(100vh - 24px);overflow:auto;padding:16px 20px;color:#0f3a22;box-shadow:0 10px 40px rgba(0,0,0,.25)}"
+  + "#vipm h2{margin:0 0 2px;font-size:18px}#vipm .sub{color:#4c5d53;font-size:13px;margin-bottom:10px}#vipm .vsec{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.03em;margin:12px 0 6px;border-top:1px solid #e3ece6;padding-top:8px}"
+  + "#vipm .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#vipm input,#vipm select{padding:5px 8px;border:1px solid #cfd6e4;border-radius:6px;font:inherit;font-size:13px;color:#0f3a22;min-height:30px}#vipm label.dw{display:inline-flex;align-items:center;gap:4px;border:1px solid #cfe0d4;border-radius:999px;padding:4px 10px;cursor:pointer;font-size:13px}#vipm label.dw input{min-height:0;width:auto;margin:0;padding:0;accent-color:#0f3a22}#vipm label.dw{flex-direction:row!important;width:auto!important;margin:0}#vipm .row>span{font-size:13px;color:#4c5d53}#vipm label.dw:has(input:checked){background:#0f3a22;color:#fff}"
+  + "#vipm button{border:0;border-radius:7px;padding:6px 13px;font:inherit;font-size:13px;cursor:pointer;background:#e6efe9;color:#0f3a22}#vipm button.dk{background:#0f3a22;color:#fff;font-weight:600}#vipm table{width:100%;border-collapse:collapse;font-size:13px}#vipm th{background:#eef4f0;text-align:left;padding:6px;font-size:12px}#vipm td{border-top:1px solid #edf1ee;padding:4px 6px}#vipm td input.vl{width:100%}#vipm td .x{background:transparent;color:#9c1c13;padding:2px 8px}#vipm .warn{color:#b3261e;font-size:12px}#vipm .foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px;flex-wrap:wrap}#vipm .tot b{font-size:15px}#vipm .msg{color:#b3261e;font-size:13px}";
+  document.head.appendChild(st);
+  const box = document.createElement("div"); box.id = "vipm"; document.body.appendChild(box);
+  const DUR = [60, 90, 120, 150, 180], TIMES = Array.from({ length: 31 }, (_, i) => 7 * 60 + i * 30);
+  const hm = m => Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0");
+  const tOpts = (sel) => TIMES.map(m => `<option value="${m}" ${m === sel ? "selected" : ""}>${hm(m)}</option>`).join("");
+  const dOpts = (sel) => DUR.map(m => `<option value="${m}" ${m === sel ? "selected" : ""}>${m % 60 ? (m / 60).toString().replace(".", ",") : m / 60} giờ</option>`).join("");
+  const DW = [["1", "T2"], ["2", "T3"], ["3", "T4"], ["4", "T5"], ["5", "T6"], ["6", "T7"], ["0", "CN"]];
+  let cur = null;   // {row:[...8 cột], list:[...], isNew}
+  const dfmt2 = k => { const [y, m, d] = k.split("-"); return `${DN[(new Date(+y, m - 1, +d).getDay() + 6) % 7]} ${d}/${m}/${y}`; };
+  function draw(msg) {
+    const r = cur.row, L = cur.list, mins = L.reduce((t, v) => t + vipMin(v.t), 0), gvs = allGV();
+    const tomorrow = (() => { const d = new Date(TODAY); d.setDate(d.getDate() + 1); return key(d); })();
+    box.innerHTML = `<div class="vb"><h2>Buổi học lớp VIP · ${esc(r[0])}</h2><div class="sub">${esc(r[1])} · GV chính: <b>${esc(r[6])}</b>${r[7] ? " · TG: " + esc(r[7]) : ""} · Lộ trình riêng theo yêu cầu học viên</div>
+     <div class="vsec">Thêm nhanh nhiều buổi (lịch lặp lại)</div>
+     <div class="row">${DW.map(([v, l]) => `<label class="dw"><input type="checkbox" class="rw" value="${v}">${l}</label>`).join("")}
+      <span>Giờ</span><select id="rt1">${tOpts(19 * 60)}</select><select id="rdu">${dOpts(90)}</select>
+      <span>Từ ngày</span><input type="date" id="rfr" value="${L.length ? L[L.length - 1].d : tomorrow}"><span>Số buổi</span><input type="number" id="rn" min="1" max="100" value="8" style="width:64px">
+      <button id="radd" class="dk">Thêm các buổi</button></div>
+     <div class="vsec">Thêm 1 buổi</div>
+     <div class="row"><input type="date" id="o1" value="${tomorrow}"><select id="ot1">${tOpts(19 * 60)}</select><select id="odu">${dOpts(90)}</select><input id="ol" placeholder="Nội dung buổi học (vd HSK4 – Bài 3, luyện phỏng vấn)" style="flex:1;min-width:220px"><button id="oadd" class="dk">Thêm</button></div>
+     <div class="vsec">Danh sách buổi (${L.length})</div>
+     ${L.length ? `<table><thead><tr><th>Buổi</th><th>Ngày</th><th>Giờ</th><th style="width:40%">Nội dung</th><th>Giáo viên</th><th></th></tr></thead><tbody>${L.map((v, i) => { const g = v.g || r[6], b = busy(g, v.d, v.t, r[0]);
+        return `<tr><td>${i + 1}</td><td>${dfmt2(v.d)}</td><td>${esc(v.t)}</td><td><input class="vl" data-i="${i}" value="${esc(v.l)}" placeholder="Nội dung buổi ${i + 1}"></td><td><select class="vg" data-i="${i}"><option value="">GV chính (${esc(r[6])})</option>${gvs.filter(n => n !== r[6]).map(n => `<option ${n === v.g ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>${b ? `<div class="warn">⚠ Trùng giờ lớp ${esc(b.code)} (${esc(b.time)})</div>` : ""}</td><td><button class="x" data-i="${i}" title="Xoá buổi">✕</button></td></tr>`; }).join("")}</tbody></table>` : `<p class="sub">Chưa có buổi nào. Thêm buổi ở trên.</p>`}
+     <div class="foot"><div class="tot">Tổng: <b>${L.length} buổi</b> · ${Math.round(mins / 6) / 10} giờ${L.length ? ` · từ ${dfmt2(L[0].d)} đến ${dfmt2(L[L.length - 1].d)}` : ""}</div><div class="msg">${msg || ""}</div>
+     <div><button id="vcl">Huỷ</button> <button id="vsv" class="dk">${cur.isNew ? "Lưu lớp VIP" : "Lưu thay đổi"}</button></div></div></div>`;
+    const g = id => box.querySelector("#" + id);
+    const sortL = () => L.sort((x, y) => (x.d + x.t).localeCompare(y.d + y.t));
+    const tt = (a, du) => hm(a) + " - " + hm(a + du);
+    g("radd").onclick = () => { const ds = [...box.querySelectorAll(".rw:checked")].map(i => +i.value), n = +g("rn").value || 0, fr = g("rfr").value;
+      if (!ds.length || !n || !fr) return draw("Chọn ngày trong tuần, ngày bắt đầu và số buổi."); const t = tt(+g("rt1").value, +g("rdu").value);
+      const [y, m, d] = fr.split("-").map(Number); const x = new Date(y, m - 1, d); let k = 0, guard = 0; const have = new Set(L.map(v => v.d + "|" + v.t));
+      while (k < n && guard++ < 800) { if (ds.includes(x.getDay())) { const kk = key(x); if (!have.has(kk + "|" + t)) { L.push({ d: kk, t, l: "", g: "" }); k++; } } x.setDate(x.getDate() + 1); }
+      sortL(); draw(); };
+    g("oadd").onclick = () => { const d = g("o1").value; if (!d) return draw("Chọn ngày học."); L.push({ d, t: tt(+g("ot1").value, +g("odu").value), l: g("ol").value.trim(), g: "" }); sortL(); draw(); };
+    box.querySelectorAll(".vl").forEach(e => e.oninput = () => { L[+e.dataset.i].l = e.value; });
+    box.querySelectorAll(".vg").forEach(e => e.onchange = () => { L[+e.dataset.i].g = e.value; draw(); });
+    box.querySelectorAll(".x").forEach(e => e.onclick = () => { L.splice(+e.dataset.i, 1); draw(); });
+    g("vcl").onclick = () => { box.classList.remove("show"); cur = null; };
+    g("vsv").onclick = () => {
+      if (!L.length) return draw("Lớp VIP cần ít nhất 1 buổi.");
+      const [y, m, d] = L[0].d.split("-"); r[4] = `${d}/${m}/${y}`; r[5] = L[0].t;
+      if (cur.isNew) CLASSES.push(r);
+      VIPS[r[0]] = L.map(v => ({ d: v.d, t: v.t, l: v.l.trim(), g: v.g }));
+      rebuild(); box.classList.remove("show"); cur = null; fillLists(); render(); };
+  }
+  window.openVip = function (code, newRow) {
+    const row = newRow || CLASSES.find(c => c[0] === code); if (!row) return;
+    cur = { row, isNew: !!newRow, list: (VIPS[row[0]] || []).map(v => Object.assign({}, v)) }; draw(); box.classList.add("show");
+  };
+  box.addEventListener("click", e => { if (e.target === box) { box.classList.remove("show"); cur = null; } });
+  // bấm mã lớp VIP trên lịch tổng / danh sách lớp để sửa buổi (chỉ điều tiết)
+  const _aeVip = adminExtras;
+  adminExtras = function () { _aeVip(); document.querySelectorAll("[data-vip]").forEach(e => e.onclick = ev => { ev.stopPropagation(); openVip(e.dataset.vip); }); };
+  // form Thêm lớp: khoá "Lớp VIP" = không dàn lịch tự động, lưu xong mở bảng nhập từng buổi
+  const f = document.getElementById("frm"); if (!f || !f.course) return;
+  f.course.insertAdjacentHTML("beforeend", `<option value="VIP">Lớp VIP (lộ trình riêng, nhập từng buổi)</option>`);
+  const secs = [...f.querySelectorAll(".fsec")];
+  const mark = []; let on = false;
+  [...f.children].forEach(el => { if (el.classList.contains("fsec")) on = /^(3|4)\./.test(el.textContent.trim()); if (on) mark.push(el); });
+  mark.push(f.querySelector("#nb").closest("label"));
+  const st2 = document.createElement("style"); st2.textContent = "#frm.isvip .novip{display:none!important}#frm .viph{grid-column:1/-1;background:#fff8e6;border:1px solid #f0d28a;border-radius:8px;padding:8px 10px;font-size:13px;color:#6b4a00}"; document.head.appendChild(st2);
+  mark.forEach(e => e && e.classList.add("novip"));
+  const note = document.createElement("div"); note.className = "viph"; note.hidden = true; note.innerHTML = "Lớp VIP không dàn lịch theo Lộ trình. Bấm <b>Tiếp tục: nhập buổi học</b> để chọn ngày, giờ và nội dung từng buổi theo yêu cầu học viên."; secs[2] && secs[2].before(note);
+  const sv = f.querySelector(".save"), orig = sv.onclick, msg = f.querySelector("#fmsg");
+  const isV = () => f.course.value === "VIP";
+  const _pfVip = previewForm;
+  previewForm = function () { const v = isV(); f.classList.toggle("isvip", v); note.hidden = !v; sv.textContent = v ? "Tiếp tục: nhập buổi học" : "Lưu lớp";
+    if (!v) return _pfVip(); const pv = document.getElementById("pv"); if (pv) pv.innerHTML = `<p><b>Lớp VIP</b>: lịch học theo yêu cầu học viên.</p><ol><li>Điền mã lớp, cơ sở, giáo viên.</li><li>Bấm <b>Tiếp tục: nhập buổi học</b>.</li><li>Thêm buổi: chọn lặp lại theo thứ (vd T2, T6 · 19:00 · 8 buổi) hoặc thêm từng buổi lẻ, ghi nội dung từng buổi.</li><li>Web cảnh báo nếu GV trùng giờ lớp khác.</li></ol>`; };
+  f.oninput = f.onchange = () => previewForm();
+  sv.onclick = e => { if (!isV()) return orig.call(sv, e); e && e.preventDefault && e.preventDefault();
+    const code = f.code.value.trim(), gv = f.gv.value.trim();
+    if (!code || !gv) { msg.textContent = "Điền mã lớp và giáo viên."; return; }
+    if (CLASSES.some(c => c[0].toLowerCase() === code.toLowerCase())) { msg.textContent = "Mã lớp này đã có trong lịch."; return; }
+    msg.textContent = ""; document.getElementById("modal").classList.remove("show");
+    openVip(code, [code, f.site.value, "VIP", "VIP", "", "", gv, f.tg.value.trim()]); };
+})();
 // ----- khởi động -----
 (async function boot() {
   const st = document.createElement("style");
