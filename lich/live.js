@@ -25,7 +25,7 @@ function setObj(o, n) { Object.keys(o).forEach(k => delete o[k]); Object.assign(
 let BAD = [], BADROWS = [];
 function applyData(d) {
   BAD = []; BADROWS = [];
-  const rows = (d.classes || []).map(r => r.slice(0, 8).map(x => String(x || "").trim())).filter(r => r[0]);
+  const rows = (d.classes || []).map(r => r.slice(0, 9).map(x => String(x || "").trim())).filter(r => r[0]);
   const good = rows.filter(r => { const ok = r[3] === "VIP" ? okDate(r[4]) && (d.vip || {})[r[0]] && d.vip[r[0]].length : okDate(r[4]) && (LT[r[2]] || []).length && /^[2-7CN]+$/.test(r[3]) && /\d+:\d+\s*-\s*\d+:\d+/.test(r[5]); if (!ok) { BAD.push(r[0]); BADROWS.push(r); } return ok; });
   CLASSES.splice(0, CLASSES.length, ...good);
   setObj(VIPS, normVip(d.vip)); setObj(SUBS, d.subs); setObj(CHANGES, d.changes); setObj(CLASS_OFF, d.off); setObj(MAKEUP, d.makeup); setObj(LEAVE, d.leave);
@@ -163,9 +163,10 @@ function fillLists() {
   const readT = () => { const a = +f.t1.value, b = a + 120, hm = m => Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0"); f.querySelector("#t2").value = hm(b); f.time.value = hm(a) + " - " + hm(b); };
   const nextCode = () => { const same = CLASSES.filter(c => c[1] === f.site.value && LT[c[2]] === LT[f.course.value]).map(c => c[0]); let best = null, n = 0; same.forEach(c => { const m = c.match(/^(.*\/)(\d+)$/); if (m && +m[2] >= n) { n = +m[2]; best = m[1]; } }); return best ? best + (n + 1) : ""; };
   const hint = () => {};
-  const sessFor = () => { const t = tnorm(f.time.value), kg = f.kg.value; if (!t || !kg || !f.pat.value) return []; return buildSessions([f.code.value || "__new__", f.site.value, f.course.value, f.pat.value, kg.split("-").reverse().join("/"), t, f.gv.value.trim(), f.tg.value.trim()]).filter(x => !x.off); };
+  const sessFor = () => { const t = tnorm(f.time.value), kg = f.kg.value; if (!t || !kg || !f.pat.value) return []; return buildSessions([f.code.value || "__new__", f.site.value, f.course.value, f.pat.value, kg.split("-").reverse().join("/"), t, f.gv.value.trim(), f.tg.value.trim(), nbCustom()]).filter(x => !x.off); };
+  const nbCustom = () => { const v = +f.querySelector("#nb").value; return f.ca.value === "x" && v > 0 && v !== (LT[f.course.value] || []).length ? String(v) : ""; };
   const clashes = () => { const gv = f.gv.value.trim(); if (!gv) return []; const out = []; for (const x of sessFor()) { const b = busy(gv, key(x.date), x.time, f.code.value || "__new__"); if (b) out.push([x, b]); } return out; };
-  previewForm = function () { const pv = document.getElementById("pv"); if (!pv) return; f.querySelector("#nb").value = (LT[f.course.value] || []).length + " buổi";
+  previewForm = function () { const pv = document.getElementById("pv"); if (!pv) return; const nbEl = f.querySelector("#nb"), nbx = f.ca.value === "x"; nbEl.disabled = !nbx; nbEl.type = nbx ? "number" : "text"; nbEl.min = 1; nbEl.max = 200; if (!nbx || !(+nbEl.value > 0)) nbEl.value = nbx ? (LT[f.course.value] || []).length : (LT[f.course.value] || []).length + " buổi"; nbEl.closest("label").firstChild.nodeValue = nbx ? "Số buổi (theo yêu cầu học viên)" : "Số buổi (theo Lộ trình Sổ tay)";
     const t = tnorm(f.time.value); if (!t) { pv.innerHTML = '<p class="noc">Giờ học chưa đúng dạng, vd: 18:00 - 20:00.</p>'; f.querySelector("#kt").value = ""; return; }
     const ss = sessFor(); if (!ss.length) { pv.innerHTML = ""; return; } const L = ss[ss.length - 1].date; f.querySelector("#kt").value = fmt(L) + "/" + L.getFullYear();
     const byM = {}; ss.forEach(x => { const k = (x.date.getMonth() + 1) + "/" + x.date.getFullYear(); byM[k] = (byM[k] || 0) + 1; });
@@ -190,7 +191,7 @@ function fillLists() {
     if (CLASSES.some(c => c[0].toLowerCase() === code.toLowerCase())) { msg.textContent = "Mã lớp này đã có trong lịch."; return; }
     const cl = clashes(), sig = code + gv + kg + t + f.pat.value;
     if (cl.length && warned !== sig) { warned = sig; msg.textContent = `GV ${gv} bị trùng giờ ${cl.length} buổi (xem bên phải). Bấm "Lưu lớp" lần nữa nếu vẫn muốn lưu.`; return; }
-    CLASSES.push([code, f.site.value, f.course.value, f.pat.value, kg.split("-").reverse().join("/"), t, gv, tg]);
+    CLASSES.push([code, f.site.value, f.course.value, f.pat.value, kg.split("-").reverse().join("/"), t, gv, tg, nbCustom()]);
     rebuild(); msg.textContent = ""; warned = ""; f.code.value = ""; f.gv.value = ""; f.tg.value = ""; document.getElementById("modal").classList.remove("show");
     state.view = "list"; fillLists(); render();
   };
