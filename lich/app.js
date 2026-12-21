@@ -52,14 +52,14 @@ function conflicts(){const m={};for(const a of ALL)for(const s of a.s){if(s.off)
 const SLOT_COLOR={"9:00 - 11:00":"#2e7d32","18:00 - 20:00":"#1b5e20","18:30 - 20:30":"#7cb342","20:00 - 22:00":"#4a2c82"};
 function renderSheet(){
   const days=range(0,6).map(i=>{const d=new Date(state.weekStart);d.setDate(d.getDate()+i);return d});
-  const sites=[...new Set(CLASSES.map(c=>c[1]))].filter(s=>(!state.site||s===state.site)&&(!state.region||REGION[s]===state.region));
+  const sites=[...new Set(CLASSES.map(c=>c[1]))].sort((x,y)=>(x==="Lớp VIP"?1:x==="Lớp doanh nghiệp"?2:0)-(y==="Lớp VIP"?1:y==="Lớp doanh nghiệp"?2:0)).filter(s=>(!state.site||s===state.site)&&(!state.region||REGION[s]===state.region));
   let h='<div class="sh"><table class="lgd"><thead><tr><th class="c0">STT</th><th class="c1">Lớp</th><th>Khoá học</th><th>Lịch học</th><th>Ngày KG</th><th>Ngày KT</th><th>Thời gian</th>'+days.map((d,i)=>`<th class="dh ${i===6?"cn":""} ${key(d)===key(TODAY)?"td":""}">${DN[i]}<br><small>${d.getDate()}/${d.getMonth()+1}</small></th>`).join("")+'</tr></thead><tbody>';
   for(const site of sites){
     const rows=ALL.filter(a=>a.c[1]===site&&a.s.some(s=>filt(s)));
     if(!rows.length)continue;
     h+=`<tr class="grp"><td colspan="14">${site.toUpperCase()}</td></tr>`;
     rows.forEach((a,i)=>{const c=a.c,last=a.s[a.s.length-1].date,ended=last<TODAY;
-      h+=`<tr><td class="c0">${i+1}</td><td class="c1" ${c[3]==="VIP"?`data-vip="${c[0]}" title="Bấm để sửa các buổi của lớp VIP"`:""}><b>${c[0]}</b></td><td><span class="pill kh">${c[2]}</span></td><td><span class="pill lh ${c[3]==="357"?"l357":c[3]==="246"?"l246":c[3]==="VIP"?"lvip":"lcn"}">${c[3]}</span></td><td>${c[4]}</td><td class="${ended?"":"ktd"}">${fmt(last)}/${last.getFullYear()}<br><small>dự kiến</small></td><td>${c[3]==="VIP"?`<span class="pill tmp vipt">Theo<br>buổi</span>`:`<span class="pill tmp" style="background:${SLOT_COLOR[c[5]]||"#2e7d32"}">${c[5].replace(" - ","<br>")}</span>`}</td>`;
+      h+=`<tr><td class="c0">${i+1}</td><td class="c1" ${c[3]==="VIP"?`data-vip="${c[0]}" title="Bấm để sửa các buổi của lớp VIP"`:""}><b>${c[0]}</b></td><td><span class="pill kh">${c[2]}</span></td><td><span class="pill lh ${c[3]==="357"?"l357":c[3]==="246"?"l246":c[3]==="VIP"?"lvip":"lcn"}">${c[3]==="VIP"&&c[1]==="Lớp doanh nghiệp"?"DN":c[3]}</span></td><td>${c[4]}</td><td class="${ended?"":"ktd"}">${fmt(last)}/${last.getFullYear()}<br><small>dự kiến</small></td><td>${c[3]==="VIP"?`<span class="pill tmp vipt">Theo<br>buổi</span>`:`<span class="pill tmp" style="background:${SLOT_COLOR[c[5]]||"#2e7d32"}">${c[5].replace(" - ","<br>")}</span>`}</td>`;
       days.forEach((d,j)=>{const s=a.s.find(x=>key(x.date)===key(d));
         if(!s||!filt(s)){h+=`<td class="${j===6?"cnc":""}"></td>`;return}
         if(s.off){h+=`<td class="offc" ${s.offKey&&!HOLIDAYS[key(d)]?`data-off="${s.offKey}"`:""}>NGHỈ<br><small>${s.off}</small></td>`;return}
@@ -87,7 +87,7 @@ function renderList(){
   for(const a of ALL){const c=a.c;const st={site:c[1],gv:c[6],tg:c[7]};if(!filt(st))continue;
     const done=a.s.filter(s=>!s.off&&s.date<TODAY).length;const tot=c[3]==="VIP"?a.s.length:(+c[8]||(LT[c[2]]||[]).length);if(!a.s.length)continue;const end=a.s[a.s.length-1].date;
     const pct=Math.round(done/tot*100);
-    h+=`<tr><td ${c[3]==="VIP"?`data-vip="${c[0]}" style="cursor:pointer"`:""}><b>${c[0]}</b>${c[3]==="VIP"?' <span class="pill lh lvip">VIP</span>':""}</td><td><span class="dot" style="background:${SITE_COLOR[c[1]]}"></span>${c[1]}</td><td>${c[2]}</td><td>${c[3]}</td><td>${c[3]==="VIP"?"Theo buổi":c[5]}</td><td>${c[6]}</td><td>${c[7]}</td><td>${c[4]}</td><td><div class="bar"><i style="width:${pct}%"></i></div><small>${done}/${tot} buổi</small></td><td>${fmt(end)}/${end.getFullYear()}</td></tr>`}
+    h+=`<tr><td ${c[3]==="VIP"?`data-vip="${c[0]}" style="cursor:pointer"`:""}><b>${c[0]}</b>${c[3]==="VIP"?` <span class="pill lh lvip">${c[1]==="Lớp doanh nghiệp"?"DN":"VIP"}</span>`:""}</td><td><span class="dot" style="background:${SITE_COLOR[c[1]]}"></span>${c[1]}</td><td>${c[2]}</td><td>${c[3]}</td><td>${c[3]==="VIP"?"Theo buổi":c[5]}</td><td>${c[6]}</td><td>${c[7]}</td><td>${c[4]}</td><td><div class="bar"><i style="width:${pct}%"></i></div><small>${done}/${tot} buổi</small></td><td>${fmt(end)}/${end.getFullYear()}</td></tr>`}
   return h+"</tbody></table>"}
 function opts(arr,cur,label){return `<option value="">${label}</option>`+[...new Set(arr)].sort((a,b)=>a.localeCompare(b,"vi")).map(v=>`<option ${v===cur?"selected":""}>${v}</option>`).join("")}
 function render(){if(state.role&&state.role!=="admin"){return state.role==="login"?renderLogin2():renderMine2(state.name,state.role)}
@@ -301,6 +301,8 @@ if(window.EMBED){const dm=document.getElementById("demo");if(dm)dm.remove();demo
 // ===== 11/12: khu vực HN + Online, xin nghỉ chọn ngày + nhiều ca, gợi ý GV dạy thay =====
 Object.assign(REGION,{"Cầu Giấy":"HN","Mỏ - Địa chất":"HN","Láng":"HN","Từ Liêm":"HN","Thái Hà":"HN","Bách Kinh Xây":"HN","Hà Đông":"HN","Hà Đông - NVL":"HN","Online":"ONL"});
 Object.assign(SITE_COLOR,{"Cầu Giấy":"#c0392b","Mỏ - Địa chất":"#6d4c41","Láng":"#00838f","Từ Liêm":"#5e35b1","Thái Hà":"#d81b60","Bách Kinh Xây":"#546e7a","Hà Đông":"#ef6c00","Hà Đông - NVL":"#ef6c00","Online":"#1565c0"});
+// 21/12 (Thầy): Lớp VIP và Lớp doanh nghiệp là 2 mục riêng, không thuộc cơ sở nào (màu tránh đỏ/vàng/xanh lá)
+Object.assign(REGION,{"Lớp VIP":"VIP","Lớp doanh nghiệp":"DN"});Object.assign(SITE_COLOR,{"Lớp VIP":"#1a237e","Lớp doanh nghiệp":"#212121"});REGIONS.push(["VIP","Lớp VIP"],["DN","Lớp doanh nghiệp"]);
 const clsOf=code=>CLASSES.find(c=>c[0]===code);
 const patTxt=p=>"T"+String(p||"").replace("CN",",CN").split("").filter(x=>x!==",").join(",").replace("C,N","CN");
 const esc2=x=>String(x==null?"":x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));

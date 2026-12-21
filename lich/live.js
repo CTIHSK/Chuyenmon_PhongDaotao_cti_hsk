@@ -120,10 +120,11 @@ function fillLists() {
 (function () {
   // 11/12 (Thầy mô tả): Thêm lớp = Thông tin lớp, Khu vực + Cơ sở, Ca dạy (theo khu vực), Thời gian, Giáo viên. Lịch tự dàn đều theo Lộ trình Sổ tay.
   const f = document.getElementById("frm");
-  const SITES = { HCM: ["Quận 3", "Quận 7", "Quận 10", "Bình Thạnh"], HN: ["Cầu Giấy", "Mỏ - Địa chất", "Láng", "Từ Liêm", "Thái Hà", "Bách Kinh Xây", "Hà Đông"], ONL: ["Online"] };
+  const SITES = { HCM: ["Quận 3", "Quận 7", "Quận 10", "Bình Thạnh"], HN: ["Cầu Giấy", "Mỏ - Địa chất", "Láng", "Từ Liêm", "Thái Hà", "Bách Kinh Xây", "Hà Đông"], ONL: ["Online"], VIP: ["Lớp VIP"], DN: ["Lớp doanh nghiệp"] };
   const CAS = { HCM: [["246", "18:00 - 20:00"], ["246", "20:00 - 22:00"], ["357", "18:30 - 20:30"], ["357", "18:00 - 20:00"], ["246", "18:30 - 20:30"], ["246", "9:00 - 11:00"]],
     HN: [["246", "18:00 - 20:00"], ["246", "20:00 - 22:00"], ["35CN", "19:00 - 21:00"]],
     ONL: [["246", "19:00 - 21:00"], ["246", "20:00 - 22:00"], ["35CN", "19:00 - 21:00"], ["246", "9:00 - 11:00"]] };
+  CAS.VIP = CAS.DN = CAS.ONL;
   const PATL = { "246": "Thứ 2, 4, 6", "357": "Thứ 3, 5, 7", "35CN": "Thứ 3, 5, CN" };
   const COURSES = [["N.HSK1-3", "NEW HSK 1 – 3 (HSK 3.0)"], ["N.HSK4", "NEW HSK 4 (HSK 3.0)"], ["HSK4 (cũ)", "HSK 4 (HSK 2.0)"], ["HSK5", "HSK 5 (HSK 2.0)"], ["HSK6", "HSK 6 (HSK 2.0)"]];
   const kg0 = (() => { const d = new Date(TODAY); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return key(d); })();
@@ -344,17 +345,19 @@ cong = function (gv, y, m) { const r = _congVip(gv, y, m), h = {};
   mark.forEach(e => e && e.classList.add("novip"));
   const note = document.createElement("div"); note.className = "viph"; note.hidden = true; note.innerHTML = "Lớp VIP không dàn lịch theo Lộ trình. Bấm <b>Tiếp tục: nhập buổi học</b> để chọn ngày, giờ và nội dung từng buổi theo yêu cầu học viên."; secs[2] && secs[2].before(note);
   const sv = f.querySelector(".save"), orig = sv.onclick, msg = f.querySelector("#fmsg");
-  const isV = () => f.course.value === "VIP";
+  const isV = () => f.course.value === "VIP" || /^(VIP|DN)$/.test(f.reg.value);
+  // 21/12: chọn khoá VIP thì tự về mục "Lớp VIP"; khu vực Lớp VIP thì khoá là VIP; Lớp doanh nghiệp giữ khoá đã chọn, nhập từng buổi
+  const syncV = () => { if (f.course.value === "VIP" && f.reg.value !== "VIP") { f.reg.value = "VIP"; f.reg.onchange(); } else if (f.reg.value === "VIP" && f.course.value !== "VIP") f.course.value = "VIP"; else if (f.reg.value === "DN" && f.course.value === "VIP") f.course.selectedIndex = 0; };
   const _pfVip = previewForm;
-  previewForm = function () { const v = isV(); f.classList.toggle("isvip", v); note.hidden = !v; sv.textContent = v ? "Tiếp tục: nhập buổi học" : "Lưu lớp";
-    if (!v) return _pfVip(); const pv = document.getElementById("pv"); if (pv) pv.innerHTML = `<p><b>Lớp VIP</b>: lịch học theo yêu cầu học viên.</p><ol><li>Điền mã lớp, cơ sở, giáo viên.</li><li>Bấm <b>Tiếp tục: nhập buổi học</b>.</li><li>Thêm buổi: chọn lặp lại theo thứ (vd T2, T6 · 19:00 · 8 buổi) hoặc thêm từng buổi lẻ, ghi nội dung từng buổi.</li><li>Web cảnh báo nếu GV trùng giờ lớp khác.</li></ol>`; };
+  previewForm = function () { syncV(); const v = isV(), dn = f.reg.value === "DN"; f.classList.toggle("isvip", v); note.hidden = !v; note.innerHTML = (dn ? "Lớp doanh nghiệp" : "Lớp VIP") + " không dàn lịch theo Lộ trình. Bấm <b>Tiếp tục: nhập buổi học</b> để chọn ngày, giờ và nội dung từng buổi."; sv.textContent = v ? "Tiếp tục: nhập buổi học" : "Lưu lớp";
+    if (!v) return _pfVip(); const pv = document.getElementById("pv"); if (pv) pv.innerHTML = `<p><b>${dn ? "Lớp doanh nghiệp" : "Lớp VIP"}</b>: lịch học theo yêu cầu ${dn ? "doanh nghiệp" : "học viên"}.</p><ol><li>Điền mã lớp, cơ sở, giáo viên.</li><li>Bấm <b>Tiếp tục: nhập buổi học</b>.</li><li>Thêm buổi: chọn lặp lại theo thứ (vd T2, T6 · 19:00 · 8 buổi) hoặc thêm từng buổi lẻ, ghi nội dung từng buổi.</li><li>Web cảnh báo nếu GV trùng giờ lớp khác.</li></ol>`; };
   f.oninput = f.onchange = () => previewForm();
   sv.onclick = e => { if (!isV()) return orig.call(sv, e); e && e.preventDefault && e.preventDefault();
     const code = f.code.value.trim(), gv = f.gv.value.trim();
     if (!code || !gv) { msg.textContent = "Điền mã lớp và giáo viên."; return; }
     if (CLASSES.some(c => c[0].toLowerCase() === code.toLowerCase())) { msg.textContent = "Mã lớp này đã có trong lịch."; return; }
     msg.textContent = ""; document.getElementById("modal").classList.remove("show");
-    openVip(code, [code, f.site.value, "VIP", "VIP", "", "", gv, f.tg.value.trim()]); };
+    openVip(code, [code, f.site.value, f.reg.value === "DN" ? f.course.value : "VIP", "VIP", "", "", gv, f.tg.value.trim()]); };
 })();
 // ===== 21/12 (Thầy): lớp VIP 1 GV phụ trách, không dạy thay. GV xin nghỉ trên web hoặc học viên báo nghỉ (điều tiết nhập)
 // -> điều tiết bấm "Nghỉ + lùi lịch": buổi đó NGHỈ (ghi ở "Lịch - Lớp nghỉ"), nội dung các buổi sau lùi 1 buổi, thêm 1 buổi cuối theo đúng thứ/giờ đang học.
