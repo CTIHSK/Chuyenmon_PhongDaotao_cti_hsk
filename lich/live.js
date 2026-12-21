@@ -431,6 +431,57 @@ cong = function (gv, y, m) { const r = _congVip(gv, y, m), h = {};
   // bảng nhập buổi: dòng nghỉ ghi rõ
   const st = document.createElement("style"); st.textContent = "#vipm tr.voff td{color:#b3261e;background:#fdecea}"; document.head.appendChild(st);
 })();
+// ----- 21/12 (Thầy): ô chọn GV/TG phía điều tiết vừa là danh sách vừa gõ tên để lọc -----
+(function () {
+  const SEL = 'select[name=gv],select[name=tg],select#sgv';
+  const nd = x => (x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+  const st = document.createElement("style");
+  st.textContent = `.cbx{position:relative;display:block}.cbx input{width:100%;box-sizing:border-box;color:#0f3a22}
+.cbx .cbl{position:fixed;z-index:9999;max-height:260px;overflow:auto;background:#fff;border:1px solid #9bb8a3;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.15);margin-top:2px}
+.cbx .cbl div{padding:6px 10px;cursor:pointer;color:#0f3a22;font-size:14px}.cbx .cbl div.g{cursor:default;font-weight:600;color:#7a5b00;background:#fff8e1;font-size:12.5px}
+.cbx .cbl div.on,.cbx .cbl div:not(.g):hover{background:#328043;color:#fff}.cbx .cbl .no{color:#888;cursor:default}`;
+  document.head.appendChild(st);
+  function combo(sel) {
+    if (sel.dataset.cbx) return; sel.dataset.cbx = 1;
+    const w = document.createElement("span"); w.className = "cbx";
+    const inp = document.createElement("input"); inp.type = "text"; inp.autocomplete = "off";
+    inp.placeholder = "Gõ tên để tìm hoặc bấm để chọn";
+    const ls = document.createElement("div"); ls.className = "cbl"; ls.hidden = true;
+    sel.parentNode.insertBefore(w, sel); w.append(inp, ls, sel); sel.style.display = "none";
+    let items = [], hi = -1;
+    const txt = () => { const o = sel.options[sel.selectedIndex]; inp.value = o && o.value !== "" ? o.text : ""; if (o && o.value === "") inp.placeholder = o.text + " (gõ tên để tìm)"; };
+    const opts = () => [...sel.querySelectorAll("option")].map(o => ({ v: o.value, t: o.text, g: o.parentNode.tagName === "OPTGROUP" ? o.parentNode.label : "" }));
+    const draw = q => {
+      const n = nd(q.trim()); let g0 = null, h = ""; items = [];
+      opts().forEach(o => { if (n && !nd(o.t).includes(n)) return; if (o.g !== g0) { g0 = o.g; if (o.g) h += `<div class="g">${esc(o.g)}</div>`; } h += `<div data-i="${items.length}">${esc(o.t)}</div>`; items.push(o); });
+      ls.innerHTML = h || '<div class="no">Không có tên phù hợp</div>'; hi = n && items.length ? 0 : -1; ls.hidden = false; place(); mark();
+    };
+    const place = () => { const r = inp.getBoundingClientRect(), dn = innerHeight - r.bottom - 8, up = r.top - 8, mh = Math.min(260, Math.max(dn, up));
+      ls.style.left = r.left + "px"; ls.style.width = r.width + "px"; ls.style.maxHeight = mh + "px";
+      if (dn >= Math.min(260, ls.scrollHeight) || dn >= up) { ls.style.top = r.bottom + 2 + "px"; ls.style.bottom = ""; } else { ls.style.top = ""; ls.style.bottom = innerHeight - r.top + 2 + "px"; } };
+    addEventListener("scroll", () => { if (!ls.hidden) place(); }, true); addEventListener("resize", () => { if (!ls.hidden) place(); });
+    const mark = () => ls.querySelectorAll("[data-i]").forEach(d => { const on = +d.dataset.i === hi; d.classList.toggle("on", on); if (on) d.scrollIntoView({ block: "nearest" }); });
+    const pick = o => { sel.value = o.v; ls.hidden = true; txt(); sel.dispatchEvent(new Event("change", { bubbles: true })); sel.dispatchEvent(new Event("input", { bubbles: true })); };
+    inp.addEventListener("focus", () => { inp.select(); draw(""); });
+    inp.addEventListener("input", () => draw(inp.value));
+    inp.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (ls.hidden) draw(""); hi = Math.max(0, Math.min(items.length - 1, hi + (e.key === "ArrowDown" ? 1 : -1))); mark(); }
+      else if (e.key === "Enter") { e.preventDefault(); if (!ls.hidden && items[hi]) pick(items[hi]); }
+      else if (e.key === "Escape") { ls.hidden = true; txt(); }
+    });
+    ls.addEventListener("mousedown", e => { e.preventDefault(); const d = e.target.closest("[data-i]"); if (d) pick(items[+d.dataset.i]); });
+    inp.addEventListener("blur", () => setTimeout(() => { ls.hidden = true; txt(); }, 120));
+    new MutationObserver(txt).observe(sel, { childList: true, subtree: true });
+    sel.addEventListener("change", txt);
+    const d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+    Object.defineProperty(sel, "value", { get() { return d.get.call(this); }, set(v) { d.set.call(this, v); txt(); } });
+    txt();
+  }
+  const scan = r => (r.querySelectorAll ? r.querySelectorAll(SEL) : []).forEach(combo);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches && n.matches(SEL)) combo(n); scan(n); } }))).observe(document.documentElement, { childList: true, subtree: true });
+  scan(document);
+})();
+
 // ----- khởi động -----
 (async function boot() {
   const st = document.createElement("style");
