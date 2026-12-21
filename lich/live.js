@@ -205,7 +205,7 @@ renderLogin2 = function () {
  ${r === "admin" ? `<label>Tài khoản<input id="l1" autocomplete="username" placeholder="Tài khoản điều tiết"></label><label>Mật khẩu<input id="l2" type="password" autocomplete="current-password" placeholder="Mật khẩu"></label>`
    : r === "gv" && MODE === "site" ? `<a class="go stgo" href="../#lich-giang-day">Mở Sổ tay giáo viên</a>`
    : r === "gv" ? `<label>Họ và tên<input id="l1" autocomplete="name" placeholder="Họ tên như trong Sổ tay giáo viên"></label><label>Email<input id="l2" type="email" autocomplete="email" placeholder="Email đã đăng nhập Sổ tay"></label>`
-   : `<label>Tên trợ giảng<input id="l1" list="tgn" autocomplete="off" placeholder="Gõ để tìm, vd: KhanhLQ"><datalist id="tgn">${TGN.map(n => `<option value="${esc(n)}">`).join("")}</datalist></label>`}
+   : `<label>Namecode<input id="l1" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Nhập đúng namecode của mình"></label>`}
  <button class="go">${r === "admin" ? "Vào lịch tổng" : "Xem lịch của tôi"}</button><small id="lerr" class="noc"></small>
  ${r === "gv" ? `<small>Họ tên và email được đối chiếu với Danh sách GV của Sổ tay giáo viên. Thầy/Cô chỉ thấy lịch và công của chính mình.</small>` : ""}
  <small class="muted">Phòng Đào tạo · CTI HSK Việt Nam</small></div></div>`;
@@ -261,7 +261,6 @@ window.lgdTab = t => { if (state.role === "gv") { state.mineTab = t || "lich"; r
   document.head.appendChild(st);
   document.getElementById("app").innerHTML = '<div class="login"><div class="lbox"><img class="lfull" src="img/logo-full.webp" alt="CTI HSK"><p>Đang tải…</p></div></div>';
   if (!API) { state.role = "login"; renderLogin2(); document.getElementById("lerr").textContent = "Web chưa nối Google Sheet: cần dán link Apps Script vào config.js."; return; }
-  api("meta").then(m => { TGN = (m && m.tg) || []; if (state.role === "login" && state.lr === "tg") renderLogin2(); }).catch(() => {});
   if (MODE === "embed") return bootEmbed();
   if (MODE === "site" && !state.lr) state.lr = "tg";
   if (SES && SES.t) { try { await loadMe(); return; } catch (e) { status("Không tải được dữ liệu: " + e.message, "err"); } }
