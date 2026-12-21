@@ -213,8 +213,8 @@ function bindPay(){const g=id=>document.getElementById(id);
 // 19/12: ghi công tháng vào Sheet nhật ký (trang "Công T<m>-<y>") để có trong bản sao lưu Excel
 function congRowsForSheet(){const[y,m]=state.payM.split("-").map(Number);const rows=payRows();const DNV=["CN","T2","T3","T4","T5","T6","T7"];
  const site=code=>{const c=CLASSES.find(x=>x[0]===code);return c?c[1]:""};
- const sum=rows.map((r,i)=>[i+1,r.g,r.site,r.c.main,r.c.sub,r.c.main+r.c.sub,Object.entries(r.c.byClass).map(([k,v])=>`${k}: ${v.main}${v.sub?` + ${v.sub} thay`:""}`).join("; ")]);
- const det=[];rows.forEach(r=>r.c.detail.forEach(({s,t})=>{if(t==="away")return;const d=s.date;det.push([`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`,DNV[d.getDay()],r.g,s.code,site(s.code),s.time||"",s.n||"",s.lesson||"",t==="sub"?"Dạy thay":"Dạy chính",t==="sub"&&s.subFor?"Thay cho "+s.subFor:""])}));
+ const sum=rows.map((r,i)=>[i+1,r.g,r.site,r.c.main,r.c.sub,r.c.main+r.c.sub,payDetail(r.c,"; "),r.c.away]);
+ const det=[];rows.forEach(r=>r.c.detail.forEach(({s,t})=>{const d=s.date;det.push([`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`,DNV[d.getDay()],r.g,s.code,site(s.code),s.time||"",s.n||"",s.lesson||"",t==="away"?"Nghỉ (có GV thay)":t==="sub"?"Dạy thay":"Dạy chính",t==="away"?"GV dạy thay: "+s.gv:t==="sub"&&s.subFor?"Thay cho "+s.subFor:""])}));
  det.sort((a,b)=>{const p=x=>x[0].split("/").reverse().join("");return p(a).localeCompare(p(b))||a[2].localeCompare(b[2],"vi")||String(a[5]).localeCompare(String(b[5]))});
  return {y,m,sum,det}}
 async function congExport(){const g=id=>document.getElementById(id),box=g("xsmsg"),btn=g("xs");const x=congRowsForSheet();
