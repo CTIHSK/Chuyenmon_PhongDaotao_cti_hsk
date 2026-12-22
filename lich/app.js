@@ -91,7 +91,7 @@ function renderList(){
     const pct=Math.round(done/tot*100);
     h+=`<tr><td ${c[3]==="VIP"?`data-vip="${c[0]}" style="cursor:pointer"`:""}><b>${c[0]}</b>${c[3]==="VIP"?` <span class="pill lh lvip">${c[1]==="Lớp doanh nghiệp"?"DN":"VIP"}</span>`:""}</td><td><span class="dot" style="background:${SITE_COLOR[c[1]]}"></span>${c[1]}</td><td>${c[2]}</td><td>${c[3]}</td><td>${c[3]==="VIP"?"Theo buổi":c[5]}</td><td>${c[6]}</td><td>${c[7]}</td><td>${c[4]}</td><td><div class="bar"><i style="width:${pct}%"></i></div><small>${done}/${tot} buổi</small></td><td>${fmt(end)}/${end.getFullYear()}</td></tr>`}
   return h+"</tbody></table>"}
-function opts(arr,cur,label){return `<option value="">${label}</option>`+[...new Set(arr)].sort((a,b)=>a.localeCompare(b,"vi")).map(v=>`<option ${v===cur?"selected":""}>${v}</option>`).join("")}
+function opts(arr,cur,label){return `<option value="">${label}</option>`+[...new Set(arr.filter(v=>v!=null&&String(v).trim()!==""))].sort((a,b)=>a.localeCompare(b,"vi")).map(v=>`<option ${v===cur?"selected":""}>${v}</option>`).join("")}
 function render(){if(state.role&&state.role!=="admin"){return state.role==="login"?renderLogin2():renderMine2(state.name,state.role)}
   const we=new Date(state.weekStart);we.setDate(we.getDate()+6);
   const cf=conflicts().filter(v=>v[0].date>=state.weekStart&&v[0].date<=we);
