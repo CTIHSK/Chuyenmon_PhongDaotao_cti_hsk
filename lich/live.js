@@ -25,7 +25,7 @@ function setObj(o, n) { Object.keys(o).forEach(k => delete o[k]); Object.assign(
 let BAD = [], BADROWS = [];
 function applyData(d) {
   BAD = []; BADROWS = [];
-  const rows = (d.classes || []).map(r => r.slice(0, 9).map(x => String(x || "").trim())).filter(r => r[0]);
+  const rows = (d.classes || []).map(r => r.slice(0, 9).map(x => String(x || "").normalize("NFC").trim())).filter(r => r[0]);
   const good = rows.filter(r => { const ok = r[3] === "VIP" ? okDate(r[4]) && (d.vip || {})[r[0]] && d.vip[r[0]].length : okDate(r[4]) && (LT[r[2]] || []).length && /^[2-7CN]+$/.test(r[3]) && /\d+:\d+\s*-\s*\d+:\d+/.test(r[5]); if (!ok) { BAD.push(r[0]); BADROWS.push(r); } return ok; });
   CLASSES.splice(0, CLASSES.length, ...good);
   setObj(VIPS, normVip(d.vip)); setObj(SUBS, d.subs); setObj(CHANGES, d.changes); setObj(CLASS_OFF, d.off); setObj(MAKEUP, d.makeup); setObj(LEAVE, d.leave);

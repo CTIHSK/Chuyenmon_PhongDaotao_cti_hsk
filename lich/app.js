@@ -509,3 +509,6 @@ function stickCols(){document.querySelectorAll("table.lgd").forEach(t=>{const hr
  for(const r of t.tBodies[0].rows){if(r.classList.contains("grp")){const c=r.cells[0];set(c,0,true);continue}for(let i=0;i<7&&i<r.cells.length;i++){const c=r.cells[i];if(i<n)set(c,L[i],i===n-1);else{c.style.left="";c.style.position="";c.classList.remove("stk","stkl")}}}})}
 (function(){const _r=render;render=function(){const o=_r.apply(this,arguments);try{stickCols()}catch(e){}return o}})();
 addEventListener("resize",()=>{try{stickCols()}catch(e){}});
+
+/* 22/12 (Thầy: không để sót công): danh sách GV cho Chấm công gồm cả người chỉ dạy thay ghi trong ô Sheet */
+allGV=(()=>{const f=allGV;return()=>{const S=new Set(f());try{for(const a of ALL)for(const s of a.s){for(const g of [s.gv,s.subFor])if(g&&!/^\(GV/.test(g)&&!/^TRỢ GIẢNG$/i.test(g))S.add(g)}}catch(e){}return [...S].filter(Boolean).sort((a,b)=>a.localeCompare(b,"vi"))}})();
