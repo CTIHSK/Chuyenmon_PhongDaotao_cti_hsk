@@ -100,7 +100,7 @@ function logout0(msg) { SES = null; localStorage.removeItem(SKEY); CLASSES.splic
 // ----- trợ giảng: xem lịch tổng, chỉ xem (Thầy yêu cầu 11/12) -----
 function roView() {
   const hd = document.querySelector("header .brand p");
-  if (hd) hd.textContent = "Trợ giảng · " + SES.name + " · Lịch tổng (chỉ xem)";
+  if (hd) hd.textContent = "Trợ giảng · " + SES.name + " · Lớp phụ trách (chỉ xem)";
   document.querySelectorAll('[data-v="pay"],[data-v="fb"],header .add').forEach(e => e.remove());
   document.querySelectorAll(".stats>div").forEach(e => { if (/xin nghỉ/.test(e.textContent)) e.remove(); });
   document.querySelectorAll(".card[data-k],td.ss[data-k]").forEach(e => { e.onclick = null; e.style.cursor = "default"; e.removeAttribute("title"); });
@@ -209,7 +209,7 @@ renderLogin2 = function () {
  ${r === "admin" ? `<label>Tài khoản<input id="l1" autocomplete="username" placeholder="Tài khoản điều tiết"></label><label>Mật khẩu<input id="l2" type="password" autocomplete="current-password" placeholder="Mật khẩu"></label>`
    : r === "gv" && MODE === "site" ? `<a class="go stgo" href="../#lich-giang-day">Mở Sổ tay giáo viên</a>`
    : r === "gv" ? `<label>Họ và tên<input id="l1" autocomplete="name" placeholder="Họ tên như trong Sổ tay giáo viên"></label><label>Email<input id="l2" type="email" autocomplete="email" placeholder="Email đã đăng nhập Sổ tay"></label>`
-   : `<label>Namecode<input id="l1" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Nhập đúng namecode của mình"></label>`}
+   : `<label>Namecode<input id="l1" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Nhập đúng namecode của mình"></label><label>Mật khẩu<input id="l2" type="password" autocomplete="current-password" placeholder="Mật khẩu riêng của bạn"></label>`}
  <button class="go">${r === "admin" ? "Vào lịch tổng" : "Xem lịch của tôi"}</button><small id="lerr" class="noc"></small>
  ${r === "gv" ? `<small>Họ tên và email được đối chiếu với Danh sách GV của Sổ tay giáo viên. Thầy/Cô chỉ thấy lịch và công của chính mình.</small>` : ""}
  <small class="muted">Phòng Đào tạo · CTI HSK Việt Nam</small></div></div>`;
@@ -219,17 +219,41 @@ renderLogin2 = function () {
   document.querySelectorAll(".lbox input").forEach(i => i.onkeydown = e => { if (e.key === "Enter") go1.click(); });
   go1.onclick = async () => {
     const v1 = document.getElementById("l1").value.trim(), e2 = document.getElementById("l2"), v2 = e2 ? e2.value : "";
-    if (!v1 || (e2 && !v2.trim())) { err.textContent = r === "admin" ? "Nhập tài khoản và mật khẩu." : "Nhập đủ họ tên và email."; return; }
+    if (!v1 || (e2 && !v2.trim())) { err.textContent = r === "admin" ? "Nhập tài khoản và mật khẩu." : r === "tg" ? "Nhập Namecode và mật khẩu." : "Nhập đủ họ tên và email."; return; }
     if (r === "gv" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v2.trim())) { err.textContent = "Email chưa đúng, Thầy/Cô kiểm tra lại giúp em."; return; }
     go1.disabled = true; go1.textContent = "Đang kiểm tra…"; err.textContent = "";
     try {
-      const res = r === "admin" ? await api("adminLogin", { u: v1, p: v2 }) : r === "gv" ? await api("gvLogin", { n: v1, m: v2.trim() }) : await api("tgLogin", { n: v1 });
+      const res = r === "admin" ? await api("adminLogin", { u: v1, p: v2 }) : r === "gv" ? await api("gvLogin", { n: v1, m: v2.trim() }) : await api("tgLogin", { n: v1, p: v2 });
+      if (r === "tg" && res.need === "change") return tgChangePass(v1, v2);   // 22/12: lần đầu đăng nhập phải đổi mật khẩu
       if (!res.ok) throw new Error(res.err);
       SES = { t: res.t, role: res.role, name: res.name, info: res.info || null }; localStorage.setItem(SKEY, JSON.stringify(SES));
       await loadMe();
     } catch (e) { err.textContent = e.message; go1.disabled = false; go1.textContent = r === "admin" ? "Vào lịch tổng" : "Xem lịch của tôi"; }
   };
 };
+// 22/12 (Thầy): trợ giảng đăng nhập bằng Namecode + mật khẩu riêng; lần đầu phải đổi mật khẩu
+function tgChangePass(n, old) {
+  const box = document.querySelector(".lbox");
+  box.innerHTML = `<img class="lfull" src="img/logo-full.webp" alt="CTI HSK Việt Nam"><h2>Đặt mật khẩu mới</h2><p>Đây là lần đầu bạn đăng nhập (hoặc mật khẩu vừa được đặt lại về mật khẩu chung). Bạn đặt mật khẩu riêng, chỉ mình bạn biết.</p>
+ <label>Mật khẩu mới<input id="n1" type="password" autocomplete="new-password" placeholder="Ít nhất 8 ký tự, có cả chữ và số"></label>
+ <label>Nhập lại mật khẩu mới<input id="n2" type="password" autocomplete="new-password"></label>
+ <button class="go">Lưu mật khẩu và vào lịch</button><small id="lerr" class="noc"></small><small class="muted">Phòng Đào tạo · CTI HSK Việt Nam</small>`;
+  const go = box.querySelector(".go"), err = document.getElementById("lerr");
+  box.querySelectorAll("input").forEach(i => i.onkeydown = e => { if (e.key === "Enter") go.click(); });
+  go.onclick = async () => {
+    const a = document.getElementById("n1").value, b = document.getElementById("n2").value;
+    if (a.length < 8 || !/[A-Za-z]/.test(a) || !/[0-9]/.test(a)) { err.textContent = "Mật khẩu cần ít nhất 8 ký tự, có cả chữ và số."; return; }
+    if (a !== b) { err.textContent = "Hai lần nhập chưa giống nhau."; return; }
+    if (a === old) { err.textContent = "Mật khẩu mới phải khác mật khẩu khởi tạo chung."; return; }
+    go.disabled = true; go.textContent = "Đang lưu…"; err.textContent = "";
+    try {
+      const res = await api("tgSetPass", { n, p: old, np: a });
+      if (!res.ok) throw new Error(res.err);
+      SES = { t: res.t, role: res.role, name: res.name, info: null }; localStorage.setItem(SKEY, JSON.stringify(SES));
+      await loadMe();
+    } catch (e) { err.textContent = e.message; go.disabled = false; go.textContent = "Lưu mật khẩu và vào lịch"; }
+  };
+}
 function embedMsg(t) { document.getElementById("app").innerHTML = `<div class="login"><div class="lbox"><img class="lfull" src="img/logo-full.webp" alt="CTI HSK"><h2>Lịch giảng dạy</h2><p>${t}</p></div></div>`; }
 async function bootEmbed() {
   if (new URLSearchParams(location.search).has("admin")) {
