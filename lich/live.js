@@ -485,6 +485,16 @@ cong = function (gv, y, m) { const r = _congVip(gv, y, m), h = {};
   scan(document);
 })();
 
+// ----- 22/12 (Thầy): lịch mẫu giữ lại để hướng dẫn nhưng không tính công / xuất công -----
+(function () {
+  const _cong = cong;
+  cong = function (gv, y, m) {
+    const save = ALL;
+    ALL = save.filter(a => !isSampleCode(a.c[0])).map(a => ({ c: a.c, s: a.s.map(x => isSample(x) && x.subFor ? Object.assign({}, x, { gv: x.subFor, subFor: undefined, reason: undefined }) : x) }));
+    try { return _cong(gv, y, m); } finally { ALL = save; }
+  };
+})();
+
 // ----- khởi động -----
 (async function boot() {
   const st = document.createElement("style");

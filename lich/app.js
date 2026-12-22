@@ -48,7 +48,9 @@ function monday(d){const x=new Date(d);const w=(x.getDay()+6)%7;x.setDate(x.getD
 function filt(s){return(!state.region||REGION[s.site]===state.region)&&(!state.site||s.site===state.site)&&(!state.gv||s.gv===state.gv)&&(!state.tg||s.tg===state.tg)}
 const DN=["Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7","Chủ nhật"];
 function sessionsOn(k){const r=[];for(const a of ALL)for(const s of a.s)if(key(s.date)===k&&filt(s))r.push(s);return r}
-function conflicts(){const m={};for(const a of ALL)for(const s of a.s){if(s.off)continue;const k=s.gv+"|"+key(s.date)+"|"+s.time;(m[k]=m[k]||[]).push(s)}return Object.values(m).filter(v=>v.length>1)}
+// 22/12 (Thầy): lịch mẫu (lớp có ".MẪU." trong mã, buổi dạy thay ghi lý do "Mẫu…") để hướng dẫn, KHÔNG tính vào số liệu lịch thật
+const isSampleCode=c=>/\.MẪU\./i.test(c||"");const isSample=s=>isSampleCode(s.code)||/^mẫu/i.test(s.reason||"");
+function conflicts(){const m={};for(const a of ALL)for(const s of a.s){if(s.off||isSampleCode(s.code))continue;const k=(isSample(s)&&s.subFor?s.subFor:s.gv)+"|"+key(s.date)+"|"+s.time;(m[k]=m[k]||[]).push(s)}return Object.values(m).filter(v=>v.length>1)}
 const SLOT_COLOR={"9:00 - 11:00":"#2e7d32","18:00 - 20:00":"#1b5e20","18:30 - 20:30":"#7cb342","20:00 - 22:00":"#4a2c82"};
 function renderSheet(){
   const days=range(0,6).map(i=>{const d=new Date(state.weekStart);d.setDate(d.getDate()+i);return d});
@@ -93,7 +95,7 @@ function opts(arr,cur,label){return `<option value="">${label}</option>`+[...new
 function render(){if(state.role&&state.role!=="admin"){return state.role==="login"?renderLogin2():renderMine2(state.name,state.role)}
   const we=new Date(state.weekStart);we.setDate(we.getDate()+6);
   const cf=conflicts().filter(v=>v[0].date>=state.weekStart&&v[0].date<=we);
-  let total=0,kg=0,kt=0;for(let i=0;i<7;i++){const d=new Date(state.weekStart);d.setDate(d.getDate()+i);for(const s of sessionsOn(key(d))){if(s.off)continue;total++;if(s.n===1)kg++;if(s.n===s.total)kt++;}}
+  let total=0,kg=0,kt=0;for(let i=0;i<7;i++){const d=new Date(state.weekStart);d.setDate(d.getDate()+i);for(const s of sessionsOn(key(d))){if(s.off||isSampleCode(s.code))continue;total++;if(s.n===1)kg++;if(s.n===s.total)kt++;}}
   document.getElementById("app").innerHTML=`
   <header><div class="brand"><div class="logo"><img src="img/logo-mark.png" alt="CTI HSK"></div><div><h1>Lịch giảng dạy</h1><p>Tài khoản điều tiết · ${state.region?REGIONS.find(r=>r[0]===state.region)[1]:"Tất cả khu vực"}</p></div></div>
   <div class="tabs"><button class="${state.view==="week"?"on":""}" data-v="week">Lịch tuần</button><button class="${state.view==="list"?"on":""}" data-v="list">Danh sách lớp</button><button class="${state.view==="pay"?"on":""}" data-v="pay">Chấm công</button><button class="${state.view==="fb"?"on":""}" data-v="fb">Phản hồi TG${FEEDBACK.filter(f=>!f.done).length?` <span class="bdg">${FEEDBACK.filter(f=>!f.done).length}</span>`:""}</button><button class="add">＋ Thêm lớp</button><button id="aout">Đăng xuất</button></div></header>
