@@ -191,7 +191,17 @@ function winPast(y,m){const ny=m===12?y+1:y,nm=m===12?1:m+1;return TODAY>new Dat
 function winText(y,m){const ny=m===12?y+1:y,nm=m===12?1:m+1;return `${String(CONG_WIN.from).padStart(2,"0")}/${String(nm).padStart(2,"0")} – ${String(CONG_WIN.to).padStart(2,"0")}/${String(nm).padStart(2,"0")}/${ny}`}
 let allGV=()=>[...new Set(CLASSES.map(c=>c[6]).concat(Object.values(SUBS).map(x=>x.gv)))].sort((a,b)=>a.localeCompare(b,"vi"));
 state.payM=state.payM||(()=>{const d=new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1);return d.getFullYear()+"-"+(d.getMonth()+1)})();
-function payRows(){const[y,m]=state.payM.split("-").map(Number);return allGV().map(g=>{const c=cong(g,y,m);const site=[...new Set(CLASSES.filter(x=>x[6]===g).map(x=>x[1]))].join(", ");return {g,site,c}}).filter(r=>r.c.main+r.c.sub+r.c.away>0&&(!state.region||CLASSES.some(x=>x[6]===r.g&&REGION[x[1]]===state.region)))}
+// 22/12 (Thầy): chấm công thêm cột Khu vực (Hồ Chí Minh / Hà Nội / Online). GV dạy nhiều khu vực trong tháng -> mỗi khu vực 1 dòng, lọc theo khu vực vẫn cộng đúng. Lớp VIP/DN: khu vực theo mã lớp (O. = Online, có HN = Hà Nội, còn lại Hồ Chí Minh).
+const KV_LABEL={HCM:"Hồ Chí Minh",HN:"Hà Nội",ONL:"Online"};
+function kvOf(code){const k=String(code||"").replace(/ \([^()]*giờ\)$/,"");const c=CLASSES.find(x=>x[0]===k);const r=c?REGION[c[1]]:"";if(r==="HCM"||r==="HN"||r==="ONL")return r;if(/^O\./i.test(k))return "ONL";if(/(^|[-.\s])HN([-.\s]|$)/i.test(k))return "HN";return "HCM"}
+function siteOf(code){const k=String(code||"").replace(/ \([^()]*giờ\)$/,"");const c=CLASSES.find(x=>x[0]===k);return c?c[1]:""}
+function payRows(){const[y,m]=state.payM.split("-").map(Number);const out=[];allGV().forEach(g=>{const c=cong(g,y,m);if(c.main+c.sub+c.away<=0)return;
+ const kvs=[...new Set(c.detail.map(d=>kvOf(d.s.code)))].sort((a,b)=>["HCM","HN","ONL"].indexOf(a)-["HCM","HN","ONL"].indexOf(b));
+ kvs.forEach(kv=>{const det=c.detail.filter(d=>kvOf(d.s.code)===kv);const cc={main:det.filter(d=>d.t==="main").length,sub:det.filter(d=>d.t==="sub").length,away:det.filter(d=>d.t==="away").length,detail:det,byClass:{}};
+  Object.keys(c.byClass).forEach(k=>{if(kvOf(k)===kv)cc.byClass[k]=c.byClass[k]});
+  const site=[...new Set(det.map(d=>siteOf(d.s.code)).filter(Boolean))].join(", ");
+  out.push({g,kv,kvl:KV_LABEL[kv],site,c:cc})})});
+ return out.filter(r=>!state.region||(KV_LABEL[state.region]?r.kv===state.region:r.c.detail.some(d=>REGION[siteOf(d.s.code)]===state.region)))}
 function renderPay(){const[y,m]=state.payM.split("-").map(Number);const rows=payRows();const partial=y===TODAY.getFullYear()&&m===TODAY.getMonth()+1;
  const tot=rows.reduce((t,r)=>[t[0]+r.c.main,t[1]+r.c.sub,t[2]+r.c.away],[0,0,0]);
  return `<div class="bar2"><div class="nav"><span>Bảng chấm công giáo viên</span><select id="pm">${MONTHS.map(([yy,mm])=>`<option value="${yy}-${mm}" ${state.payM===yy+"-"+mm?"selected":""}>${mlabel(yy,mm)}</option>`).join("")}</select>${partial?'<span class="muted">tạm tính đến hôm nay</span>':""}</div>
@@ -199,13 +209,13 @@ function renderPay(){const[y,m]=state.payM.split("-").map(Number);const rows=pay
  <div class="paywrap"><div class="psum"><div><b>${rows.length}</b>giáo viên có công</div><div><b>${tot[0]}</b>buổi dạy chính</div><div><b>${tot[1]}</b>buổi dạy thay</div><div><b>${tot[0]+tot[1]}</b>tổng buổi</div><div><b class="${tot[2]?"noc":""}">${tot[2]}</b>buổi GV nghỉ (có GV dạy thay)</div>
  <div class="win"><b>Mở cho GV xem công</b>Công tháng trước mở từ ngày <input id="wf" type="number" min="1" max="28" value="${CONG_WIN.from}"> đến ngày <input id="wt" type="number" min="1" max="28" value="${CONG_WIN.to}"> hằng tháng.<br>${mlabel(y,m)}: GV xem được ${winText(y,m)} · <label class="ck"><input type="checkbox" id="wx" ${CONG_WIN.extra[y+"-"+m]?"checked":""}> mở thêm ngay</label> · hiện <b class="${congOpen(y,m)?"okc":"noc"}">${congOpen(y,m)?"ĐANG MỞ":"ĐANG ĐÓNG"}</b></div></div>
  <div id="xsmsg"></div>
- <table class="tbl pay"><thead><tr><th>STT</th><th>Giáo viên</th><th>Cơ sở</th><th class="r">Buổi dạy chính</th><th class="r">Buổi dạy thay</th><th class="r">Buổi nghỉ<br><small>(có GV thay)</small></th><th class="r">Tổng buổi</th><th>Chi tiết theo lớp</th></tr></thead><tbody>
- ${rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${r.g}</b></td><td>${r.site||"—"}</td><td class="r">${r.c.main}</td><td class="r">${r.c.sub?`<span class="subn">${r.c.sub}</span>`:0}</td><td class="r">${r.c.away?`<b class="noc">${r.c.away}</b>`:0}</td><td class="r"><b>${r.c.main+r.c.sub}</b></td><td class="dt">${payDetail(r.c," · ")}</td></tr>`).join("")}
+ <table class="tbl pay"><thead><tr><th>STT</th><th>Giáo viên</th><th>Khu vực</th><th>Cơ sở</th><th class="r">Buổi dạy chính</th><th class="r">Buổi dạy thay</th><th class="r">Buổi nghỉ<br><small>(có GV thay)</small></th><th class="r">Tổng buổi</th><th>Chi tiết theo lớp</th></tr></thead><tbody>
+ ${rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${r.g}</b></td><td>${r.kvl}</td><td>${r.site||"—"}</td><td class="r">${r.c.main}</td><td class="r">${r.c.sub?`<span class="subn">${r.c.sub}</span>`:0}</td><td class="r">${r.c.away?`<b class="noc">${r.c.away}</b>`:0}</td><td class="r"><b>${r.c.main+r.c.sub}</b></td><td class="dt">${payDetail(r.c," · ")}</td></tr>`).join("")}
  </tbody></table></div>`}
 // 21/12: chi tiết theo lớp kèm buổi GV nghỉ có người thay
 function payDetail(c,sep){const nghi={};c.detail.forEach(({s,t})=>{if(t==="away")nghi[s.code]=(nghi[s.code]||0)+1});const ks=[...new Set(Object.keys(c.byClass).concat(Object.keys(nghi)))];
  return ks.map(k=>{const v=c.byClass[k]||{main:0,sub:0},code=k.replace(/ \(.*giờ\)$/,"");return `${k}: ${v.main}${v.sub?` + ${v.sub} thay`:""}${nghi[k]||nghi[code]?` · nghỉ ${nghi[k]||nghi[code]}`:""}`}).filter((x,i,a)=>a.indexOf(x)===i).join(sep)}
-function payTSV(){const[y,m]=state.payM.split("-").map(Number);return [["STT","Giáo viên","Cơ sở","Buổi dạy chính","Buổi dạy thay","Buổi nghỉ (có GV thay)","Tổng buổi","Chi tiết theo lớp"].join("\t")].concat(payRows().map((r,i)=>[i+1,r.g,r.site,r.c.main,r.c.sub,r.c.away,r.c.main+r.c.sub,payDetail(r.c,"; ")].join("\t"))).join("\n")}
+function payTSV(){const[y,m]=state.payM.split("-").map(Number);return [["STT","Giáo viên","Khu vực","Cơ sở","Buổi dạy chính","Buổi dạy thay","Buổi nghỉ (có GV thay)","Tổng buổi","Chi tiết theo lớp"].join("\t")].concat(payRows().map((r,i)=>[i+1,r.g,r.kvl,r.site,r.c.main,r.c.sub,r.c.away,r.c.main+r.c.sub,payDetail(r.c,"; ")].join("\t"))).join("\n")}
 function bindPay(){const g=id=>document.getElementById(id);
  g("pm").onchange=e=>{state.payM=e.target.value;render()};
  g("wf").onchange=e=>{CONG_WIN.from=+e.target.value||1;render()};g("wt").onchange=e=>{CONG_WIN.to=+e.target.value||5;render()};
@@ -215,10 +225,10 @@ function bindPay(){const g=id=>document.getElementById(id);
 // 19/12: ghi công tháng vào Sheet nhật ký (trang "Công T<m>-<y>") để có trong bản sao lưu Excel
 function congRowsForSheet(){const[y,m]=state.payM.split("-").map(Number);const rows=payRows();const DNV=["CN","T2","T3","T4","T5","T6","T7"];
  const site=code=>{const c=CLASSES.find(x=>x[0]===code);return c?c[1]:""};
- const sum=rows.map((r,i)=>[i+1,r.g,r.site,r.c.main,r.c.sub,r.c.main+r.c.sub,payDetail(r.c,"; "),r.c.away]);
- const det=[];rows.forEach(r=>r.c.detail.forEach(({s,t})=>{const d=s.date;det.push([`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`,DNV[d.getDay()],r.g,s.code,site(s.code),s.time||"",s.n||"",s.lesson||"",t==="away"?"Nghỉ (có GV thay)":t==="sub"?"Dạy thay":"Dạy chính",t==="away"?"GV dạy thay: "+s.gv:t==="sub"&&s.subFor?"Thay cho "+s.subFor:""])}));
+ const sum=rows.map((r,i)=>[i+1,r.g,r.site,r.c.main,r.c.sub,r.c.main+r.c.sub,payDetail(r.c,"; "),r.c.away,r.kvl]);
+ const det=[];rows.forEach(r=>r.c.detail.forEach(({s,t})=>{const d=s.date;det.push([`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`,DNV[d.getDay()],r.g,s.code,site(s.code),s.time||"",s.n||"",s.lesson||"",t==="away"?"Nghỉ (có GV thay)":t==="sub"?"Dạy thay":"Dạy chính",t==="away"?"GV dạy thay: "+s.gv:t==="sub"&&s.subFor?"Thay cho "+s.subFor:"",r.kvl])}));
  det.sort((a,b)=>{const p=x=>x[0].split("/").reverse().join("");return p(a).localeCompare(p(b))||a[2].localeCompare(b[2],"vi")||String(a[5]).localeCompare(String(b[5]))});
- return {y,m,sum,det}}
+ return {y,m,sum,det,v:2}}
 async function congExport(){const g=id=>document.getElementById(id),box=g("xsmsg"),btn=g("xs");const x=congRowsForSheet();
  if(typeof api!=="function"||typeof SES==="undefined"||!SES||SES.role!=="admin"){box.innerHTML=`<div class="note">Bản xem trước: trên web thật, nút này ghi trang tính <b>"Công T${x.m}-${x.y}"</b> vào Google Sheet nhật ký (${x.sum.length} giáo viên, ${x.det.length} buổi chi tiết).</div>`;return}
  btn.disabled=true;btn.textContent="Đang ghi vào Sheet…";
