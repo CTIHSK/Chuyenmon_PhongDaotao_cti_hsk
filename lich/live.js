@@ -41,9 +41,11 @@ let GVS = [];
 const _allGV = allGV;
 allGV = function () { return GVS.length ? [...new Set(GVS.map(x => x[0]).concat(_allGV()))].sort((a, b) => a.localeCompare(b, "vi")) : _allGV(); };
 // ----- ảnh chụp từng phần để chỉ gửi phần thay đổi -----
+// 22/12: buổi thật "@..." đọc từ trang "Lịch - Buổi thật" (theo Sheet lịch), KHÔNG ghi ngược vào "Lịch - Buổi VIP"
+function vipOwn() { const o = {}; for (const [k, l] of Object.entries(VIPS)) { const a = (l || []).filter(v => !/^@/.test(v && v.l || "")); if (a.length) o[k] = a; } return o; }
 function snaps() {
   return {
-    classes: JSON.stringify(CLASSES), vip: JSON.stringify(VIPS), subs: JSON.stringify(SUBS), changes: JSON.stringify(CHANGES),
+    classes: JSON.stringify(CLASSES), vip: JSON.stringify(vipOwn()), subs: JSON.stringify(SUBS), changes: JSON.stringify(CHANGES),
     off: JSON.stringify([CLASS_OFF, MAKEUP]), fbDone: JSON.stringify(FEEDBACK.filter(f => f.done && f.id).map(f => f.id).sort()), win: JSON.stringify(CONG_WIN),
     leave: JSON.stringify(SES && SES.role === "gv" ? Object.entries(LEAVE).filter(([k, v]) => v.gv === SES.name).sort() : [])
   };
@@ -56,7 +58,7 @@ async function doSave() {
   try {
     if (r === "admin") {
       const d = {}; let any = false;
-      for (const k of ["classes", "vip", "subs", "changes", "off", "fbDone", "win"]) if (now[k] !== LAST[k]) { any = true; d[k] = k === "classes" ? CLASSES.concat(BADROWS) : k === "vip" ? VIPS : k === "subs" ? SUBS : k === "changes" ? CHANGES : k === "off" ? CLASS_OFF : k === "win" ? CONG_WIN : FEEDBACK.filter(f => f.done && f.id).map(f => f.id); }
+      for (const k of ["classes", "vip", "subs", "changes", "off", "fbDone", "win"]) if (now[k] !== LAST[k]) { any = true; d[k] = k === "classes" ? CLASSES.concat(BADROWS) : k === "vip" ? vipOwn() : k === "subs" ? SUBS : k === "changes" ? CHANGES : k === "off" ? CLASS_OFF : k === "win" ? CONG_WIN : FEEDBACK.filter(f => f.done && f.id).map(f => f.id); }
       if (d.off) d.makeup = MAKEUP;
       if (!any) return;
       status("Đang lưu…", "busy"); saving = api("adminSave", { t: SES.t, d }); const res = await saving;
@@ -497,6 +499,39 @@ cong = function (gv, y, m) { const r = _congVip(gv, y, m), h = {};
 })();
 
 // ----- khởi động -----
+// ===== 22/12 (Thầy chốt): 2 Sheet lịch HCM/HN là nguồn chính. Buổi THẬT đọc từ Sheet được lưu ở trang "Lịch - Buổi VIP"
+// cho cả lớp thường, nội dung bắt đầu "@": "@12" = Buổi 12, "@X Nghỉ lễ" = buổi nghỉ; cột GV trống = GV chính (theo Đổi GV).
+// Lớp thường có buổi thật: trong khoảng có buổi thật dùng đúng ngày/buổi/GV như Sheet; sau buổi thật cuối, lịch tự sinh tiếp số buổi.
+(function () {
+  const _bsAct = buildSessions, k2d = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+  window.isActEntry = v => v && /^@/.test(v.l || "");
+  buildSessions = function (c) {
+    const gen = _bsAct(c); if (c[3] === "VIP") return gen;
+    const A = (VIPS[c[0]] || []).filter(isActEntry); if (!A.some(v => /^@\d/.test(v.l))) return gen;
+    const [code, site, course, pat, kg, time, gv, tg] = c, first = A[0].d, last = A[A.length - 1].d;
+    const total = gen.filter(s => !s.off).reduce((m, s) => Math.max(m, s.total || 0), 0) || (LT[course] || []).length;
+    const mainAt = d => { let g = gv; for (const ch of (CHANGES[code] || [])) if (d >= ch.from) g = ch.gv; return g; };
+    const res = gen.filter(s => key(s.date) < first);
+    let lastN = 0;
+    A.forEach(v => {
+      const date = k2d(v.d), ok = code + "|" + v.d;
+      if (/^@X/.test(v.l)) { res.push({ date, off: v.l.slice(2).trim() || "Nghỉ", code, site, time, gv: mainAt(v.d), tg, course, offKey: ok, act: true }); return; }
+      const n = +v.l.slice(1) || lastN + 1; lastN = n; const ma = mainAt(v.d);
+      // "Tên*" = GV chính theo thứ (lớp chia GV theo ngày trong tuần), không tính là dạy thay
+      let g = String(v.g || "").normalize("NFC").trim(); const co = /\*$/.test(g); g = g.replace(/\*$/, "").trim();
+      const s = { date, n, lesson: (LT[course] || [])[n - 1] || "", code, site, time, gv: g || ma, tg, course, total: Math.max(total, n), act: true };
+      if (g && g !== ma && !co) s.subFor = ma;
+      if (SUBS[ok]) { s.subFor = s.subFor || ma; s.gv = SUBS[ok].gv; s.reason = SUBS[ok].reason; if (s.gv === ma) delete s.subFor; }
+      if (LEAVE[ok] && !SUBS[ok] && s.gv === LEAVE[ok].gv) s.leave = LEAVE[ok];
+      if (CLASS_OFF[ok]) { res.push({ date, off: CLASS_OFF[ok], code, site, time, gv: s.gv, tg, course, offKey: ok }); return; }
+      res.push(s);
+    });
+    let n = lastN; const tot = Math.max(total, lastN);
+    gen.filter(s => key(s.date) > last).forEach(s => { if (s.off) { res.push(s); return; } if (n >= tot) return; n++; res.push(Object.assign({}, s, { n, lesson: (LT[course] || [])[n - 1] || s.lesson, total: tot })); });
+    return res;
+  };
+  rebuild();
+})();
 (async function boot() {
   const st = document.createElement("style");
   st.textContent = "#lvst{position:fixed;right:16px;bottom:16px;padding:9px 14px;border-radius:8px;background:#0f3a22;color:#fff;font-size:13px;z-index:99;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:default}#lvst.busy{background:#b8730a}#lvst.err{background:#9c1c13;cursor:pointer}.lbox .muted{display:block;margin-top:6px;color:#7a8a80}.stnote{background:#eef6f0;border-radius:10px;padding:12px 14px;margin:6px 0 12px;color:#0f3a22;line-height:1.5}.stgo{display:block;text-align:center;text-decoration:none}" + (MODE === "embed" ? "#out,#aout{display:none!important}body{background:transparent}" : "");
