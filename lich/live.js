@@ -134,7 +134,7 @@ function fillLists() {
   <div class="fsec">1. Thông tin lớp</div>
   <label>Mã lớp<input name="code" placeholder="Nhập mã lớp" autocomplete="off"></label>
   <label>Khoá học<select name="course">${COURSES.filter(([k]) => (LT[k] || []).length).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
-  <label>Số buổi (theo Lộ trình Sổ tay)<input id="nb" disabled></label>
+  <label>Số buổi (theo lộ trình)<input id="nb" disabled></label>
   <div class="fsec">2. Khu vực và cơ sở</div>
   <label>Khu vực<select name="reg">${REGIONS.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></label>
   <label>Cơ sở<select name="site"></select></label>
@@ -169,7 +169,7 @@ function fillLists() {
   const sessFor = () => { const t = tnorm(f.time.value), kg = f.kg.value; if (!t || !kg || !f.pat.value) return []; return buildSessions([f.code.value || "__new__", f.site.value, f.course.value, f.pat.value, kg.split("-").reverse().join("/"), t, f.gv.value.trim(), f.tg.value.trim(), nbCustom()]).filter(x => !x.off); };
   const nbCustom = () => { const v = +f.querySelector("#nb").value; return f.ca.value === "x" && v > 0 && v !== (LT[f.course.value] || []).length ? String(v) : ""; };
   const clashes = () => { const gv = f.gv.value.trim(); if (!gv) return []; const out = []; for (const x of sessFor()) { const b = busy(gv, key(x.date), x.time, f.code.value || "__new__"); if (b) out.push([x, b]); } return out; };
-  previewForm = function () { const pv = document.getElementById("pv"); if (!pv) return; const nbEl = f.querySelector("#nb"), nbx = f.ca.value === "x"; nbEl.disabled = !nbx; nbEl.type = nbx ? "number" : "text"; nbEl.min = 1; nbEl.max = 200; if (!nbx || !(+nbEl.value > 0)) nbEl.value = nbx ? (LT[f.course.value] || []).length : (LT[f.course.value] || []).length + " buổi"; nbEl.closest("label").firstChild.nodeValue = nbx ? "Số buổi (theo yêu cầu học viên)" : "Số buổi (theo Lộ trình Sổ tay)";
+  previewForm = function () { const pv = document.getElementById("pv"); if (!pv) return; const nbEl = f.querySelector("#nb"), nbx = f.ca.value === "x"; nbEl.disabled = !nbx; nbEl.type = nbx ? "number" : "text"; nbEl.min = 1; nbEl.max = 200; if (!nbx || !(+nbEl.value > 0)) nbEl.value = nbx ? (LT[f.course.value] || []).length : (LT[f.course.value] || []).length + " buổi"; nbEl.closest("label").firstChild.nodeValue = nbx ? "Số buổi (theo học viên)" : "Số buổi (theo lộ trình)";
     const t = tnorm(f.time.value); if (!t) { pv.innerHTML = '<p class="noc">Giờ học chưa đúng dạng, vd: 18:00 - 20:00.</p>'; f.querySelector("#kt").value = ""; return; }
     const ss = sessFor(); if (!ss.length) { pv.innerHTML = ""; return; } const L = ss[ss.length - 1].date; f.querySelector("#kt").value = fmt(L) + "/" + L.getFullYear();
     const byM = {}; ss.forEach(x => { const k = (x.date.getMonth() + 1) + "/" + x.date.getFullYear(); byM[k] = (byM[k] || 0) + 1; });
