@@ -59,7 +59,7 @@ function renderSheet(MD){
   for(const site of sites){
     const rows=ALL.filter(a=>a.c[1]===site&&a.s.some(s=>filt(s)));
     if(!rows.length)continue;
-    h+=`<tr class="grp"><td class="c0"></td><td class="c1">${site.toUpperCase()}</td><td colspan="${5+days.length}"></td></tr>`;
+    h+=`<tr class="grp"><td class="gk" colspan="7">${site.toUpperCase()}</td><td colspan="${days.length}"></td></tr>`;
     rows.forEach((a,i)=>{const c=a.c,last=a.s[a.s.length-1].date,ended=last<TODAY;
       h+=`<tr><td class="c0">${i+1}</td><td class="c1" ${c[3]==="VIP"?`data-vip="${c[0]}" title="Bấm để sửa các buổi của lớp VIP"`:""}><b>${c[0].split(" - ")[0]}</b>${c[0].includes(" - ")?`<br><small class="hvn">${c[0].split(" - ").slice(1).join(" - ")}</small>`:""}</td><td><span class="pill kh">${c[2]}</span></td><td><span class="pill lh ${c[3]==="357"?"l357":c[3]==="246"?"l246":c[3]==="VIP"?"lvip":"lcn"}">${c[3]==="VIP"&&c[1]==="Lớp doanh nghiệp"?"DN":c[3]}</span></td><td>${c[4]}</td><td class="${ended?"":"ktd"}">${fmt(last)}/${last.getFullYear()}<br><small>dự kiến</small></td><td>${c[3]==="VIP"?`<span class="pill tmp vipt">Theo<br>buổi</span>`:`<span class="pill tmp" style="background:${SLOT_COLOR[c[5]]||"#2e7d32"}">${c[5].replace(" - ","<br>")}</span>`}</td>`;
       days.forEach((d,j)=>{const s=a.s.find(x=>key(x.date)===key(d));
@@ -500,3 +500,11 @@ function renderMonth(){const [y,m]=state.mon;const idx={};for(const a of ALL)for
    ag.innerHTML=sw+monthGrid(y,mo,k=>idx[k]||[],{mine:true})}else ag.insertAdjacentHTML("afterbegin",sw);
  ag.querySelectorAll("[data-mc]").forEach(b=>b.onclick=()=>{state.mineCal=b.dataset.mc;render()});
  ag.querySelectorAll("[data-mm]").forEach(b=>b.onclick=()=>{const d=new Date(state.mmon[0],state.mmon[1]+ +b.dataset.mm,1);state.mmon=[d.getFullYear(),d.getMonth()];render()})}})();
+
+/* 22/12 (Thầy): cố định 7 cột STT, Lớp, Khoá học, Lịch học, KG, KT, Thời gian khi kéo ngang (máy tính); điện thoại chỉ cố định STT + Lớp */
+function stickCols(){document.querySelectorAll("table.lgd").forEach(t=>{const hr=t.tHead&&t.tHead.rows[0];if(!hr)return;const n=window.innerWidth<760?2:7;hr.querySelectorAll("th").forEach(c=>{c.style.position="";c.style.left=""});const L=[];const x0=hr.cells[0].getBoundingClientRect().left;for(let i=0;i<7;i++)L.push(hr.cells[i].getBoundingClientRect().left-x0);
+ const set=(c,l,last)=>{c.style.position="sticky";c.style.left=l+"px";c.classList.add("stk");c.classList.toggle("stkl",!!last)};
+ for(let i=0;i<7;i++){const c=hr.cells[i];if(i<n)set(c,L[i],i===n-1);else{c.style.left="";c.classList.remove("stk","stkl");c.style.position=""}}
+ for(const r of t.tBodies[0].rows){if(r.classList.contains("grp")){const c=r.cells[0];set(c,0,true);continue}for(let i=0;i<7&&i<r.cells.length;i++){const c=r.cells[i];if(i<n)set(c,L[i],i===n-1);else{c.style.left="";c.style.position="";c.classList.remove("stk","stkl")}}}})}
+(function(){const _r=render;render=function(){const o=_r.apply(this,arguments);try{stickCols()}catch(e){}return o}})();
+addEventListener("resize",()=>{try{stickCols()}catch(e){}});
