@@ -52,6 +52,7 @@ function sessionsOn(k){const r=[];for(const a of ALL)for(const s of a.s)if(key(s
 const isSampleCode=c=>/\.MẪU\./i.test(c||"");const isSample=s=>isSampleCode(s.code)||/^mẫu/i.test(s.reason||"");
 function conflicts(){const m={};for(const a of ALL)for(const s of a.s){if(s.off||isSampleCode(s.code))continue;const k=(isSample(s)&&s.subFor?s.subFor:s.gv)+"|"+key(s.date)+"|"+s.time;(m[k]=m[k]||[]).push(s)}return Object.values(m).filter(v=>v.length>1)}
 const SLOT_COLOR={"9:00 - 11:00":"#2e7d32","18:00 - 20:00":"#1b5e20","18:30 - 20:30":"#7cb342","20:00 - 22:00":"#4a2c82"};
+function sdt(v){const m=String(v||"").match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);return m?`${+m[1]}/${+m[2]}/${m[3].slice(-2)}`:v}
 function renderSheet(MD){
   const days=MD||range(0,6).map(i=>{const d=new Date(state.weekStart);d.setDate(d.getDate()+i);return d});const wd=d=>(d.getDay()+6)%7;
   const sites=[...new Set(CLASSES.map(c=>c[1]))].sort((x,y)=>(x==="Lớp VIP"?1:x==="Lớp doanh nghiệp"?2:0)-(y==="Lớp VIP"?1:y==="Lớp doanh nghiệp"?2:0)).filter(s=>(!state.site||s===state.site)&&(!state.region||REGION[s]===state.region));
@@ -61,7 +62,7 @@ function renderSheet(MD){
     if(!rows.length)continue;
     h+=`<tr class="grp"><td class="gk" colspan="7">${site.toUpperCase()}</td><td colspan="${days.length}"></td></tr>`;
     rows.forEach((a,i)=>{const c=a.c,last=a.s[a.s.length-1].date,ended=last<TODAY;
-      h+=`<tr><td class="c0">${i+1}</td><td class="c1" ${c[3]==="VIP"?`data-vip="${c[0]}" title="Bấm để sửa các buổi của lớp VIP"`:""}><b>${c[0].split(" - ")[0]}</b>${c[0].includes(" - ")?`<br><small class="hvn">${c[0].split(" - ").slice(1).join(" - ")}</small>`:""}</td><td><span class="pill kh">${c[2]}</span></td><td><span class="pill lh ${c[3]==="357"?"l357":c[3]==="246"?"l246":c[3]==="VIP"?"lvip":"lcn"}">${c[3]==="VIP"&&c[1]==="Lớp doanh nghiệp"?"DN":c[3]}</span></td><td>${c[4]}</td><td class="${ended?"":"ktd"}">${fmt(last)}/${last.getFullYear()}<br><small>dự kiến</small></td><td>${c[3]==="VIP"?`<span class="pill tmp vipt">Theo<br>buổi</span>`:`<span class="pill tmp" style="background:${SLOT_COLOR[c[5]]||"#2e7d32"}">${c[5].replace(" - ","<br>")}</span>`}</td>`;
+      h+=`<tr><td class="c0">${i+1}</td><td class="c1" ${c[3]==="VIP"?`data-vip="${c[0]}" title="Bấm để sửa các buổi của lớp VIP"`:""}><b>${c[0].split(" - ")[0]}</b>${c[0].includes(" - ")?`<br><small class="hvn">${c[0].split(" - ").slice(1).join(" - ")}</small>`:""}</td><td><span class="pill kh">${c[2]}</span></td><td><span class="pill lh ${c[3]==="357"?"l357":c[3]==="246"?"l246":c[3]==="VIP"?"lvip":"lcn"}">${c[3]==="VIP"&&c[1]==="Lớp doanh nghiệp"?"DN":c[3]}</span></td><td>${sdt(c[4])}</td><td class="${ended?"":"ktd"}">${last.getDate()}/${last.getMonth()+1}/${String(last.getFullYear()).slice(2)}<br><small>dự kiến</small></td><td>${c[3]==="VIP"?`<span class="pill tmp vipt">Theo<br>buổi</span>`:`<span class="pill tmp" style="background:${SLOT_COLOR[c[5]]||"#2e7d32"}">${c[5].replace(" - ","<br>")}</span>`}</td>`;
       days.forEach((d,j)=>{const s=a.s.find(x=>key(x.date)===key(d));
         if(!s||!filt(s)){h+=`<td class="${wd(d)===6?"cnc":""}"></td>`;return}
         if(s.off){h+=`<td class="offc" ${s.offKey&&!HOLIDAYS[key(d)]?`data-off="${s.offKey}"`:""}>NGHỈ<br><small>${s.off}</small></td>`;return}
