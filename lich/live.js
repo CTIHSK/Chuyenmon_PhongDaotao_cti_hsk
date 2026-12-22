@@ -439,7 +439,7 @@ cong = function (gv, y, m) { const r = _congVip(gv, y, m), h = {};
 })();
 // ----- 21/12 (Thầy): ô chọn GV/TG phía điều tiết vừa là danh sách vừa gõ tên để lọc -----
 (function () {
-  const SEL = 'select[name=gv],select[name=tg],select#sgv';
+  const SEL = 'select[name=gv],select[name=tg],select#sgv,select#fg,select#ft';   // 22/12: thêm 2 ô lọc GV/TG của lịch tổng
   const nd = x => (x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
   const st = document.createElement("style");
   st.textContent = `.cbx{position:relative;display:block}.cbx input{width:100%;box-sizing:border-box;color:#0f3a22}
