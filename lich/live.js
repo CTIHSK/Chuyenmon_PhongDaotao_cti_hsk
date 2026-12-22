@@ -16,7 +16,7 @@ async function api(action, payload) {
   if (!API) throw new Error("Chưa cấu hình link Apps Script (config.js).");
   const r = await fetch(API, { method: "POST", body: JSON.stringify(Object.assign({ action }, payload || {})) });
   const tx = await r.text(); let j = null; try { j = JSON.parse(tx); } catch (e) {}
-  if (!j || (j.ok === false && !j.err)) throw new Error("Lịch giảng dạy đang được cập nhật, Thầy/Cô quay lại sau ít phút");
+  if (!j || (j.ok === false && !j.err && !j.need)) throw new Error("Lịch giảng dạy đang được cập nhật, Thầy/Cô quay lại sau ít phút");
   return j;
 }
 function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }

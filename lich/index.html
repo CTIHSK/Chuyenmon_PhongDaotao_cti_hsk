@@ -45,6 +45,9 @@ label{font-size:12px;color:#5b6478;display:flex;flex-direction:column;gap:3px}in
 .sh::-webkit-scrollbar-track{background:#e3efe6;border-radius:7px}
 .sh::-webkit-scrollbar-thumb{background:#328043;border-radius:7px;border:3px solid #e3efe6}
 .sh::-webkit-scrollbar-thumb:hover{background:#0f3a22}
+
+/* 22/12 logo bấm về trang tổng */
+header .brand{cursor:pointer}
 </style></head><body><div id="app"></div>
 <div id="modal"><div class="box"><form id="frm" onsubmit="return false"><h2>Thêm lớp mới</h2>
 <label>Mã lớp<input name="code" placeholder="vd: Q7.N.HSK1-3/21"></label>
@@ -53,7 +56,7 @@ label{font-size:12px;color:#5b6478;display:flex;flex-direction:column;gap:3px}in
 <label>Lịch học<select name="pat"><option value="246">Thứ 2, 4, 6</option><option value="357">Thứ 3, 5, 7</option><option value="35CN">Thứ 3, 5, CN</option></select></label><label>Số buổi<input id="nb" disabled style="background:#f2f7f3;color:#0f3a22;font-weight:600" value=""></label><label>Ngày khai giảng<input type="date" name="kg" value="2026-12-14"></label>
 <label>Giờ học<select name="time"><option>18:00 - 20:00</option><option>18:30 - 20:30</option><option>20:00 - 22:00</option><option>9:00 - 11:00</option></select></label>
 <label>Giáo viên<input name="gv" list="gvl" placeholder="Gõ để tìm tên GV"></label>
-<label>Trợ giảng<input name="tg" list="tgl" placeholder="vd: LoanNHM"></label>
+<label>Trợ giảng<input name="tg" list="tgl" placeholder="vd: LoanNMH"></label>
 <div class="btns"><button type="button" id="close">Huỷ</button><button class="save">Lưu lớp</button></div></form>
 <div id="pv"></div></div></div>
 <style>
@@ -139,7 +142,7 @@ input,select,textarea,button{color:#1d2433}input::placeholder{color:rgba(15,58,3
 .role button{font-size:13px}
 html,body{color-scheme:light!important;background:#f4f7f5}
 :root{color-scheme:light}</style>
-<script src="config.js?v=202612221435"></script><script src="data.js?v=202612221435"></script><script src="app.js?v=202612221435"></script><script src="live.js?v=202612221435"></script></body></html>
+<script src="config.js?v=202612221627"></script><script src="data.js?v=202612221627"></script><script src="app.js?v=202612221627"></script><script src="live.js?v=202612221627"></script></body></html>
 <style>
 .login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f3a22}
 .lbox{background:#fff;border-radius:16px;padding:32px 36px;width:400px;text-align:center;display:flex;flex-direction:column;gap:12px}.logo.big{width:64px;height:64px;font-size:15px;margin:0 auto;color:#fff}

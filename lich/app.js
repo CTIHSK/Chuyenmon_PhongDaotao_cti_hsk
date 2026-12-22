@@ -277,7 +277,7 @@ function renderLogin2(){state.lr=state.lr||"gv";const r=state.lr;
  document.getElementById("app").innerHTML=`<div class="login"><div class="lbox"><img class="lfull" src="img/logo-full.webp" alt="CTI HSK Việt Nam"><h2>Lịch giảng dạy</h2><p>${r==="admin"?"Đăng nhập tài khoản điều tiết":"Đăng nhập để xem lịch của Thầy/Cô"}</p>
  <div class="role"><button data-lr="gv" class="${r==="gv"?"on":""}">Giáo viên</button><button data-lr="tg" class="${r==="tg"?"on":""}">Trợ giảng</button><button data-lr="admin" class="${r==="admin"?"on":""}">Điều tiết</button></div>
  ${r==="admin"?`<label>Tài khoản<input id="l1" placeholder="Tài khoản điều tiết"></label><label>Mật khẩu<input id="l2" type="password" placeholder="Mật khẩu"></label>`:
- `<label>Họ và tên<input id="l1" list="lnames" autocomplete="off" placeholder="${r==="gv"?"Gõ để tìm, vd: Khưu Minh Tiến":"Gõ để tìm, vd: LoanNHM"}"><datalist id="lnames">${(r==="gv"?[...new Set(ROSTER.map(x=>x[0]).concat(DEMO_GV))]:[...new Set(CLASSES.map(c=>c[7]))]).sort((a,b)=>a.localeCompare(b,"vi")).map(n=>`<option value="${n}">`).join("")}</datalist></label>${r==="gv"?`<label>Email đã đăng ký với trung tâm<input id="l2" type="email" placeholder="vd: tengiaovien@gmail.com"></label>`:""}`}
+ `<label>Họ và tên<input id="l1" list="lnames" autocomplete="off" placeholder="${r==="gv"?"Gõ để tìm, vd: Khưu Minh Tiến":"Gõ để tìm, vd: LoanNMH"}"><datalist id="lnames">${(r==="gv"?[...new Set(ROSTER.map(x=>x[0]).concat(DEMO_GV))]:[...new Set(CLASSES.map(c=>c[7]))]).sort((a,b)=>a.localeCompare(b,"vi")).map(n=>`<option value="${n}">`).join("")}</datalist></label>${r==="gv"?`<label>Email đã đăng ký với trung tâm<input id="l2" type="email" placeholder="vd: tengiaovien@gmail.com"></label>`:""}`}
  <button class="go">${r==="admin"?"Vào lịch tổng":"Xem lịch của tôi"}</button><small id="lerr" class="noc"></small>
  ${r==="gv"?`<small>Họ tên và email được đối chiếu với trang <b>Danh sách GV</b> của Sổ tay giáo viên (${ROSTER.length} người). Bản xem trước chỉ giữ mã băm của email, không lưu email thật. GV mẫu Nguyễn Văn A vào bằng email bất kỳ.</small>`:""}</div></div>`;
  document.querySelectorAll("[data-lr]").forEach(b=>b.onclick=()=>{state.lr=b.dataset.lr;renderLogin2()});
@@ -512,3 +512,9 @@ addEventListener("resize",()=>{try{stickCols()}catch(e){}});
 
 /* 22/12 (Thầy: không để sót công): danh sách GV cho Chấm công gồm cả người chỉ dạy thay ghi trong ô Sheet */
 allGV=(()=>{const f=allGV;return()=>{const S=new Set(f());try{for(const a of ALL)for(const s of a.s){for(const g of [s.gv,s.subFor])if(g&&!/^\(GV/.test(g)&&!/^TRỢ GIẢNG$/i.test(g))S.add(g)}}catch(e){}return [...S].filter(Boolean).sort((a,b)=>a.localeCompare(b,"vi"))}})();
+
+/* 22/12 (Thầy feedback): bấm logo về trang tổng (TG: lịch các lớp mình phụ trách) */
+(function(){
+  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("header .brand");if(!b)return;
+    state.view="week";state.layout="sheet";state.region="";state.site="";state.gv="";state.tg="";state.weekStart=monday(TODAY);state.mon=[TODAY.getFullYear(),TODAY.getMonth()];state.mineCal=undefined;state.mmon=undefined;render();window.scrollTo(0,0)});
+})();
