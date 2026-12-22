@@ -203,14 +203,15 @@ function fillLists() {
 })();
 // ----- đăng nhập 3 vai trò qua Apps Script -----
 renderLogin2 = function () {
-  state.lr = state.lr || "gv"; const r = state.lr;
-  document.getElementById("app").innerHTML = `<div class="login"><div class="lbox"><img class="lfull" src="img/logo-full.webp" alt="CTI HSK Việt Nam"><h2>Lịch giảng dạy</h2><p>${r === "admin" ? "Đăng nhập tài khoản điều tiết" : "Đăng nhập để xem lịch của Thầy/Cô"}</p>
- <div class="role"><button data-lr="gv" class="${r === "gv" ? "on" : ""}">Giáo viên</button><button data-lr="tg" class="${r === "tg" ? "on" : ""}">Trợ giảng</button><button data-lr="admin" class="${r === "admin" ? "on" : ""}">Điều tiết</button></div>
+  if (MODE === "site") state.lr = "tg";   // 22/12 (Thầy): trang lịch mở riêng CHỈ cho trợ giảng; GV và điều tiết đăng nhập ở trang Sổ tay
+  state.lr = state.lr || "gv"; const r = state.lr, onlyTg = MODE === "site";
+  document.getElementById("app").innerHTML = `<div class="login"><div class="lbox"><img class="lfull" src="img/logo-full.webp" alt="CTI HSK Việt Nam"><h2>Lịch giảng dạy</h2><p>${onlyTg ? "Dành cho Trợ giảng" : r === "admin" ? "Đăng nhập tài khoản điều tiết" : "Đăng nhập để xem lịch của Thầy/Cô"}</p>
+ ${onlyTg ? "" : `<div class="role"><button data-lr="gv" class="${r === "gv" ? "on" : ""}">Giáo viên</button><button data-lr="tg" class="${r === "tg" ? "on" : ""}">Trợ giảng</button><button data-lr="admin" class="${r === "admin" ? "on" : ""}">Điều tiết</button></div>`}
  ${r === "admin" ? `<label>Tài khoản<input id="l1" autocomplete="username" placeholder="Tài khoản điều tiết"></label><label>Mật khẩu<input id="l2" type="password" autocomplete="current-password" placeholder="Mật khẩu"></label>`
    : r === "gv" && MODE === "site" ? `<a class="go stgo" href="../#lich-giang-day">Mở Sổ tay giáo viên</a>`
    : r === "gv" ? `<label>Họ và tên<input id="l1" autocomplete="name" placeholder="Họ tên như trong Sổ tay giáo viên"></label><label>Email<input id="l2" type="email" autocomplete="email" placeholder="Email đã đăng nhập Sổ tay"></label>`
    : `<label>Namecode<input id="l1" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Nhập đúng namecode của mình"></label><label>Mật khẩu<input id="l2" type="password" autocomplete="current-password" placeholder="Mật khẩu riêng của bạn"></label>`}
- <button class="go">${r === "admin" ? "Vào lịch tổng" : "Xem lịch của tôi"}</button><small id="lerr" class="noc"></small>
+ <button class="go">${r === "admin" ? "Vào lịch tổng" : r === "tg" ? "Xem lịch lớp phụ trách" : "Xem lịch của tôi"}</button><small id="lerr" class="noc"></small>
  ${r === "gv" ? `<small>Họ tên và email được đối chiếu với Danh sách GV của Sổ tay giáo viên. Thầy/Cô chỉ thấy lịch và công của chính mình.</small>` : ""}
  <small class="muted">Phòng Đào tạo · CTI HSK Việt Nam</small></div></div>`;
   document.querySelectorAll("[data-lr]").forEach(b => b.onclick = () => { state.lr = b.dataset.lr; renderLogin2(); });
@@ -228,7 +229,7 @@ renderLogin2 = function () {
       if (!res.ok) throw new Error(res.err);
       SES = { t: res.t, role: res.role, name: res.name, info: res.info || null }; localStorage.setItem(SKEY, JSON.stringify(SES));
       await loadMe();
-    } catch (e) { err.textContent = e.message; go1.disabled = false; go1.textContent = r === "admin" ? "Vào lịch tổng" : "Xem lịch của tôi"; }
+    } catch (e) { err.textContent = e.message; go1.disabled = false; go1.textContent = r === "admin" ? "Vào lịch tổng" : r === "tg" ? "Xem lịch lớp phụ trách" : "Xem lịch của tôi"; }
   };
 };
 // 22/12 (Thầy): trợ giảng đăng nhập bằng Namecode + mật khẩu riêng; lần đầu phải đổi mật khẩu
