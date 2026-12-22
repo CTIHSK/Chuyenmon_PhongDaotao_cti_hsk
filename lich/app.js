@@ -87,7 +87,7 @@ function emptyRegion(){const l=REGIONS.find(r=>r[0]===state.region)[1];return `<
 function renderList(){
   let h='<table class="tbl"><thead><tr><th>Mã lớp</th><th>Cơ sở</th><th>Khoá</th><th>Lịch</th><th>Giờ</th><th>Giáo viên</th><th>TG</th><th>Khai giảng</th><th>Tiến độ (đến hôm nay)</th><th>Dự kiến kết thúc</th></tr></thead><tbody>';
   for(const a of ALL){const c=a.c;const st={site:c[1],gv:c[6],tg:c[7]};if(!filt(st))continue;
-    const done=a.s.filter(s=>!s.off&&s.date<TODAY).length;const tot=c[3]==="VIP"?a.s.length:(+c[8]||(LT[c[2]]||[]).length);if(!a.s.length)continue;const end=a.s[a.s.length-1].date;
+    const vo0=c[3]==="VIP"?(+c[8]||0):0;const done=vo0+a.s.filter(s=>!s.off&&s.date<TODAY).length;const tot=c[3]==="VIP"?vo0+a.s.filter(s=>!s.off).length:(+c[8]||(LT[c[2]]||[]).length);if(!a.s.length)continue;const end=a.s[a.s.length-1].date;
     const pct=Math.round(done/tot*100);
     h+=`<tr><td ${c[3]==="VIP"?`data-vip="${c[0]}" style="cursor:pointer"`:""}><b>${c[0]}</b>${c[3]==="VIP"?` <span class="pill lh lvip">${c[1]==="Lớp doanh nghiệp"?"DN":"VIP"}</span>`:""}</td><td><span class="dot" style="background:${SITE_COLOR[c[1]]}"></span>${c[1]}</td><td>${c[2]}</td><td>${c[3]}</td><td>${c[3]==="VIP"?"Theo buổi":c[5]}</td><td>${c[6]}</td><td>${c[7]}</td><td>${c[4]}</td><td><div class="bar"><i style="width:${pct}%"></i></div><small>${done}/${tot} buổi</small></td><td>${fmt(end)}/${end.getFullYear()}</td></tr>`}
   return h+"</tbody></table>"}

@@ -303,7 +303,7 @@ cong = function (gv, y, m) { const r = _congVip(gv, y, m), h = {};
      <div class="row"><input type="date" id="o1" value="${tomorrow}"><select id="ot1">${tOpts(19 * 60)}</select><select id="odu">${dOpts(90)}</select><input id="ol" placeholder="Nội dung buổi học (vd HSK4 – Bài 3, luyện phỏng vấn)" style="flex:1;min-width:220px"><button id="oadd" class="dk">Thêm</button></div>
      <div class="vsec">Danh sách buổi (${L.length})</div>
      ${L.length ? `<table><thead><tr><th>Buổi</th><th>Ngày</th><th>Giờ</th><th style="width:40%">Nội dung</th><th>Giáo viên</th><th></th></tr></thead><tbody>${L.map((v, i) => { const g = v.g || r[6], b = busy(g, v.d, v.t, r[0]);
-        const vo = CLASS_OFF[r[0] + "|" + v.d]; return `<tr${vo ? ' class="voff" title="Buổi nghỉ: ' + esc(vo) + '"' : ""}><td>${vo ? "NGHỈ" : i + 1 - L.slice(0, i).filter(x => CLASS_OFF[r[0] + "|" + x.d]).length}</td><td>${dfmt2(v.d)}</td><td>${esc(v.t)}</td><td><input class="vl" data-i="${i}" value="${esc(v.l)}" placeholder="Nội dung buổi ${i + 1}"></td><td><select class="vg" data-i="${i}"><option value="">GV chính (${esc(r[6])})</option>${gvs.filter(n => n !== r[6]).map(n => `<option ${n === v.g ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>${b ? `<div class="warn">⚠ Trùng giờ lớp ${esc(b.code)} (${esc(b.time)})</div>` : ""}</td><td><button class="x" data-i="${i}" title="Xoá buổi">✕</button></td></tr>`; }).join("")}</tbody></table>` : `<p class="sub">Chưa có buổi nào. Thêm buổi ở trên.</p>`}
+        const vo = CLASS_OFF[r[0] + "|" + v.d]; return `<tr${vo ? ' class="voff" title="Buổi nghỉ: ' + esc(vo) + '"' : ""}><td>${vo ? "NGHỈ" : (+r[8] || 0) + i + 1 - L.slice(0, i).filter(x => CLASS_OFF[r[0] + "|" + x.d]).length}</td><td>${dfmt2(v.d)}</td><td>${esc(v.t)}</td><td><input class="vl" data-i="${i}" value="${esc(v.l)}" placeholder="Nội dung buổi ${i + 1}"></td><td><select class="vg" data-i="${i}"><option value="">GV chính (${esc(r[6])})</option>${gvs.filter(n => n !== r[6]).map(n => `<option ${n === v.g ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>${b ? `<div class="warn">⚠ Trùng giờ lớp ${esc(b.code)} (${esc(b.time)})</div>` : ""}</td><td><button class="x" data-i="${i}" title="Xoá buổi">✕</button></td></tr>`; }).join("")}</tbody></table>` : `<p class="sub">Chưa có buổi nào. Thêm buổi ở trên.</p>`}
      <div class="foot"><div class="tot">Tổng: <b>${L.length} buổi</b> · ${Math.round(mins / 6) / 10} giờ${L.length ? ` · từ ${dfmt2(L[0].d)} đến ${dfmt2(L[L.length - 1].d)}` : ""}</div><div class="msg">${msg || ""}</div>
      <div><button id="vcl">Huỷ</button> <button id="vsv" class="dk">${cur.isNew ? "Lưu lớp VIP" : "Lưu thay đổi"}</button></div></div></div>`;
     const g = id => box.querySelector("#" + id);
@@ -368,10 +368,11 @@ cong = function (gv, y, m) { const r = _congVip(gv, y, m), h = {};
   buildSessions = function (c) {
     if (c[3] !== "VIP") return _bsV2(c);
     const [code, site, course, pat, kg, time, gv, tg] = c, list = VIPS[code] || [];
-    const total = list.filter(v => !CLASS_OFF[code + "|" + v.d]).length; let n = 0;
+    // 22/12: lớp VIP cột I = số buổi đã học trước buổi đầu tiên ghi trên web (để đánh số Buổi đúng như Sheet cũ)
+    const o0 = +c[8] > 0 ? +c[8] : 0, total = o0 + list.filter(v => !CLASS_OFF[code + "|" + v.d]).length; let n = o0;
     return list.map(v => { const [y, m, d] = v.d.split("-").map(Number), date = new Date(y, m - 1, d), ok = code + "|" + v.d;
       if (CLASS_OFF[ok]) return { date, off: CLASS_OFF[ok], code, site, time: v.t || time, gv: v.g || gv, tg, course, offKey: ok, vip: true };
-      n++; return applyEx({ date, n, lesson: v.l || "Buổi VIP", code, site, time: v.t || time, gv: v.g || gv, tg, course, total, vip: true }); });
+      n++; return applyEx({ date, n, lesson: v.l || "", code, site, time: v.t || time, gv: v.g || gv, tg, course, total, vip: true }); });
   };
   rebuild();
   // ngày buổi bù: theo các thứ + giờ lớp đang học (lấy từ các buổi gần nhất)
