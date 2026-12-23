@@ -100,7 +100,7 @@ function logout0(msg) { SES = null; localStorage.removeItem(SKEY); CLASSES.splic
 // ----- trợ giảng: xem lịch tổng, chỉ xem (Thầy yêu cầu 11/12) -----
 function roView() {
   const hd = document.querySelector("header .brand p");
-  if (hd) hd.textContent = "Trợ giảng · " + SES.name + " · Lớp phụ trách (chỉ xem)";
+  if (hd) hd.textContent = "Trợ giảng · " + SES.name + " · Lịch toàn hệ thống (chỉ xem)";
   document.querySelectorAll('[data-v="pay"],[data-v="fb"],header .add').forEach(e => e.remove());
   document.querySelectorAll(".stats>div").forEach(e => { if (/xin nghỉ/.test(e.textContent)) e.remove(); });
   document.querySelectorAll(".card[data-k],td.ss[data-k]").forEach(e => { e.onclick = null; e.style.cursor = "default"; e.removeAttribute("title"); });
@@ -211,7 +211,7 @@ renderLogin2 = function () {
    : r === "gv" && MODE === "site" ? `<a class="go stgo" href="../#lich-giang-day">Mở Sổ tay giáo viên</a>`
    : r === "gv" ? `<label>Họ và tên<input id="l1" autocomplete="name" placeholder="Họ tên như trong Sổ tay giáo viên"></label><label>Email<input id="l2" type="email" autocomplete="email" placeholder="Email đã đăng nhập Sổ tay"></label>`
    : `<label>Namecode<input id="l1" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Nhập đúng namecode của mình"></label><label>Mật khẩu<input id="l2" type="password" autocomplete="current-password" placeholder="Mật khẩu riêng của bạn"></label>`}
- <button class="go">${r === "admin" ? "Vào lịch tổng" : r === "tg" ? "Xem lịch lớp phụ trách" : "Xem lịch của tôi"}</button><small id="lerr" class="noc"></small>
+ <button class="go">${r === "admin" ? "Vào lịch tổng" : r === "tg" ? "Xem lịch giảng dạy" : "Xem lịch của tôi"}</button><small id="lerr" class="noc"></small>
  ${r === "gv" ? `<small>Họ tên và email được đối chiếu với Danh sách GV của Sổ tay giáo viên. Thầy/Cô chỉ thấy lịch và công của chính mình.</small>` : ""}
  <small class="muted">Phòng Đào tạo · CTI HSK Việt Nam</small></div></div>`;
   document.querySelectorAll("[data-lr]").forEach(b => b.onclick = () => { state.lr = b.dataset.lr; renderLogin2(); });
@@ -229,7 +229,7 @@ renderLogin2 = function () {
       if (!res.ok) throw new Error(res.err);
       SES = { t: res.t, role: res.role, name: res.name, info: res.info || null }; localStorage.setItem(SKEY, JSON.stringify(SES));
       await loadMe();
-    } catch (e) { err.textContent = e.message; go1.disabled = false; go1.textContent = r === "admin" ? "Vào lịch tổng" : r === "tg" ? "Xem lịch lớp phụ trách" : "Xem lịch của tôi"; }
+    } catch (e) { err.textContent = e.message; go1.disabled = false; go1.textContent = r === "admin" ? "Vào lịch tổng" : r === "tg" ? "Xem lịch giảng dạy" : "Xem lịch của tôi"; }
   };
 };
 // 22/12 (Thầy): trợ giảng đăng nhập bằng Namecode + mật khẩu riêng; lần đầu phải đổi mật khẩu
