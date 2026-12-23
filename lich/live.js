@@ -464,28 +464,29 @@ cong = function (gv, y, m) { const r = _congVip(gv, y, m), h = {};
 })();
 // ----- 21/12 (Thầy): ô chọn GV/TG phía điều tiết vừa là danh sách vừa gõ tên để lọc -----
 (function () {
-  const SEL = 'select[name=gv],select[name=tg],select#sgv,select#fg,select#ft';   // 22/12: thêm 2 ô lọc GV/TG của lịch tổng
+  const SEL = 'select:not(#dgv):not(#dtg):not([multiple])';   // 23/12 (Thầy): MỌI ô lọc/ô chọn đều vừa chọn vừa gõ để tìm   // 22/12: thêm 2 ô lọc GV/TG của lịch tổng
   const nd = x => (x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
   const st = document.createElement("style");
   st.textContent = `.cbx{position:relative;display:block}.cbx input{width:100%;box-sizing:border-box;color:#0f3a22}
 .cbx .cbl{position:fixed;z-index:9999;max-height:260px;overflow:auto;background:#fff;border:1px solid #9bb8a3;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.15);margin-top:2px}
 .cbx .cbl div{padding:6px 10px;cursor:pointer;color:#0f3a22;font-size:14px}.cbx .cbl div.g{cursor:default;font-weight:600;color:#7a5b00;background:#fff8e1;font-size:12.5px}
-.cbx .cbl div.on,.cbx .cbl div:not(.g):hover{background:#328043;color:#fff}.cbx .cbl .no{color:#888;cursor:default}`;
+.cbx .cbl div.on,.cbx .cbl div:not(.g):hover{background:#328043;color:#fff}.cbx .cbl .no{color:#888;cursor:default}
+.bar2 .nav .cbx{display:inline-block;width:170px;vertical-align:middle}.bar2 .nav .cbx input{padding:5px 8px;border:1px solid #cfd6e4;border-radius:6px;font-weight:600}`;
   document.head.appendChild(st);
   function combo(sel) {
     if (sel.dataset.cbx) return; sel.dataset.cbx = 1;
     const w = document.createElement("span"); w.className = "cbx";
     const inp = document.createElement("input"); inp.type = "text"; inp.autocomplete = "off";
-    inp.placeholder = "Gõ tên để tìm hoặc bấm để chọn";
+    inp.placeholder = "Gõ để tìm hoặc bấm để chọn";
     const ls = document.createElement("div"); ls.className = "cbl"; ls.hidden = true;
     sel.parentNode.insertBefore(w, sel); w.append(inp, ls, sel); sel.style.display = "none";
     let items = [], hi = -1;
-    const txt = () => { const o = sel.options[sel.selectedIndex]; inp.value = o && o.value !== "" ? o.text : ""; if (o && o.value === "") inp.placeholder = o.text + " (gõ tên để tìm)"; };
+    const txt = () => { const o = sel.options[sel.selectedIndex]; inp.value = o && o.value !== "" ? o.text : ""; if (o && o.value === "") inp.placeholder = o.text + " (gõ để tìm)"; };
     const opts = () => [...sel.querySelectorAll("option")].map(o => ({ v: o.value, t: o.text, g: o.parentNode.tagName === "OPTGROUP" ? o.parentNode.label : "" }));
     const draw = q => {
       const n = nd(q.trim()); let g0 = null, h = ""; items = [];
       opts().forEach(o => { if (n && !nd(o.t).includes(n)) return; if (o.g !== g0) { g0 = o.g; if (o.g) h += `<div class="g">${esc(o.g)}</div>`; } h += `<div data-i="${items.length}">${esc(o.t)}</div>`; items.push(o); });
-      ls.innerHTML = h || '<div class="no">Không có tên phù hợp</div>'; hi = n && items.length ? 0 : -1; ls.hidden = false; place(); mark();
+      ls.innerHTML = h || '<div class="no">Không có mục phù hợp</div>'; hi = n && items.length ? 0 : -1; ls.hidden = false; place(); mark();
     };
     const place = () => { const r = inp.getBoundingClientRect(), dn = innerHeight - r.bottom - 8, up = r.top - 8, mh = Math.min(260, Math.max(dn, up));
       ls.style.left = r.left + "px"; ls.style.width = r.width + "px"; ls.style.maxHeight = mh + "px";
@@ -520,6 +521,47 @@ cong = function (gv, y, m) { const r = _congVip(gv, y, m), h = {};
     const save = ALL;
     ALL = save.filter(a => !isSampleCode(a.c[0])).map(a => ({ c: a.c, s: a.s.map(x => isSample(x) && x.subFor ? Object.assign({}, x, { gv: x.subFor, subFor: undefined, reason: undefined }) : x) }));
     try { return _cong(gv, y, m); } finally { ALL = save; }
+  };
+})();
+
+// ----- 23/12 (Thầy): lớp đã tạo chưa có trợ giảng -> điều tiết bổ sung / đổi trợ giảng sau -----
+(function () {
+  const st = document.createElement("style");
+  st.textContent = ".lgd td.c1[data-tgc],.tbl td[data-tgc]{cursor:pointer}.lgd td.c1[data-tgc]:hover,.tbl td[data-tgc]:hover{background:#e8f3ea}.tgnone{color:#b26a00;font-weight:600}";
+  document.head.appendChild(st);
+  const isAdm = () => SES && SES.role === "admin" && state.role === "admin";
+  function openTG(code) {
+    const c = CLASSES.find(x => x[0] === code); if (!c) return;
+    const m = document.getElementById("smodal"), names = [...new Set(CLASSES.map(x => x[7]).filter(Boolean).concat(TGN))].sort((a, b) => a.localeCompare(b, "vi"));
+    m.innerHTML = `<div class="sbox"><h2>Trợ giảng phụ trách lớp</h2>
+  <div class="sinfo"><b>${esc(c[0])}</b> · ${esc(c[1])}<br>${esc(c[2])} · Lịch ${esc(c[3])} · ${esc(c[5] || "")}<br>GV: <b>${esc(c[6] || "(chưa có)")}</b><br>Trợ giảng hiện tại: <b>${c[7] ? esc(c[7]) : '<span class="tgnone">chưa phân công</span>'}</b></div>
+  <label class="f">Trợ giảng (gõ Namecode để tìm)<select name="tg"><option value="">(Chưa có trợ giảng)</option>${names.map(n => `<option ${n === c[7] ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+  <p style="font-size:12.5px;color:#555;margin:6px 0 0">Trợ giảng mới thấy lớp này ngay trong "lớp mình phụ trách" và gửi được phản hồi cho lớp.</p>
+  <div class="btns"><button type="button" id="tgcl">Đóng</button><button class="save" id="tgsv">Lưu trợ giảng</button></div></div>`;
+    m.classList.add("show");
+    document.getElementById("tgcl").onclick = () => m.classList.remove("show");
+    document.getElementById("tgsv").onclick = () => { c[7] = m.querySelector("select[name=tg]").value.trim(); rebuild(); m.classList.remove("show"); render(); };
+  }
+  document.addEventListener("mouseover", e => { if (!isAdm() || !e.target.closest) return; const td = e.target.closest(".lgd td.c1:not([data-vip])"); if (td && !td.dataset.tgc) { td.dataset.tgc = 1; td.title = "Bấm để bổ sung / đổi trợ giảng"; } }, true);
+  document.addEventListener("click", e => {
+    if (!isAdm() || !e.target.closest) return;
+    const td = e.target.closest(".lgd td.c1:not([data-vip]),.tbl td.tgc"); if (!td) return;
+    let code = td.dataset.code;
+    if (!code) { const b = td.querySelector("b"); const t = b ? b.textContent.trim() : ""; const c = CLASSES.find(x => x[0] === t || x[0].split(" - ")[0] === t); code = c && c[0]; }
+    if (code) { e.stopPropagation(); openTG(code); }
+  }, true);
+  // bảng Danh sách lớp: ô TG bấm được, lớp chưa có TG ghi rõ
+  const _rl = renderList;
+  renderList = function () {
+    let h = _rl(); if (!isAdm()) return h;
+    const rows = ALL.filter(a => { const c = a.c; return filt({ site: c[1], gv: c[6], tg: c[7] }) && a.s.length; });
+    let i = 0;
+    return h.replace(/<tr><td[^>]*><b>[\s\S]*?<\/tr>/g, (row) => {
+      const a = rows[i++]; if (!a) return row; const c = a.c;
+      const cells = row.split("</td>"); if (cells.length < 8) return row;
+      cells[6] = cells[6].replace(/<td>[\s\S]*$/, `<td class="tgc" data-code="${esc(c[0])}" title="Bấm để bổ sung / đổi trợ giảng">${c[7] ? esc(c[7]) : '<span class="tgnone">+ Thêm TG</span>'}`);
+      return cells.join("</td>");
+    });
   };
 })();
 
