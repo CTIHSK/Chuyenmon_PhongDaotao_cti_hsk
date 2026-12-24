@@ -29,7 +29,8 @@ function applyData(d) {
   const good = rows.filter(r => { const ok = r[3] === "VIP" ? okDate(r[4]) && (d.vip || {})[r[0]] && d.vip[r[0]].length : okDate(r[4]) && (LT[r[2]] || []).length && /^[2-7CN]+$/.test(r[3]) && /\d+:\d+\s*-\s*\d+:\d+/.test(r[5]); if (!ok) { BAD.push(r[0]); BADROWS.push(r); } return ok; });
   CLASSES.splice(0, CLASSES.length, ...good);
   setObj(VIPS, normVip(d.vip)); setObj(SUBS, d.subs); setObj(CHANGES, d.changes); setObj(CLASS_OFF, d.off); setObj(MAKEUP, d.makeup); setObj(LEAVE, d.leave);
-  if (window.LGD_HOLIDAYS) Object.assign(HOLIDAYS, d.holidays || {});   // 11/12 Thầy: tạm chưa tính ngày lễ, lịch dàn đều (bật lại: window.LGD_HOLIDAYS=true trong config.js)
+  if (window.LGD_HOLIDAYS) Object.assign(HOLIDAYS, d.holidays || {});
+  Object.assign(HOLIDAYS, window.LGD_CENTER_OFF || {});   // 24/12: nghỉ toàn trung tâm (config.js), luôn tính   // 11/12 Thầy: tạm chưa tính ngày lễ, lịch dàn đều (bật lại: window.LGD_HOLIDAYS=true trong config.js)
   FEEDBACK = (d.fb || []).slice().reverse();
   const w = d.win || {}; CONG_WIN.from = +w.from || 1; CONG_WIN.to = +w.to || 5; CONG_WIN.extra = w.extra || {};
   CLASSES.forEach(c => { if (!SITE_COLOR[c[1]]) SITE_COLOR[c[1]] = "#5b6b63"; if (!REGION[c[1]]) REGION[c[1]] = /onl/i.test(c[1]) ? "ONL" : /hà nội|hn|cầu giấy|đống đa/i.test(c[1]) ? "HN" : "HCM"; });
